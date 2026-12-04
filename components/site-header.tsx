@@ -70,7 +70,7 @@ export function SiteHeader() {
           </span>
           <Link
             href="/floor"
-            className="hidden rounded-md bg-phosphor px-4 py-2 text-[13px] font-semibold text-[#052012] transition-all duration-100 hover:brightness-110 active:translate-y-px sm:inline-flex"
+            className="hidden rounded-md bg-phosphor px-4 py-2 text-[13px] font-semibold text-[#052012] transition-[filter,transform] duration-100 hover:brightness-110 active:translate-y-px sm:inline-flex"
           >
             Open Trading Floor
           </Link>

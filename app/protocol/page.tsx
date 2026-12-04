@@ -108,7 +108,7 @@ export default function ProtocolPage() {
         <ol className="mt-12 grid gap-3 lg:grid-cols-2">
           {FLOW.map((step, i) => (
             <Reveal key={step.n} delay={i * 0.05}>
-              <li className="flex h-full items-start gap-4 rounded-lg border border-edge bg-surface p-4.5 px-4 py-4">
+              <li className="flex h-full items-start gap-4 rounded-lg border border-edge bg-surface px-4 py-4">
                 <span className="grid size-9 shrink-0 place-items-center rounded-md border border-edge-strong bg-elevated font-mono text-[11px] text-phosphor">
                   {step.n}
                 </span>

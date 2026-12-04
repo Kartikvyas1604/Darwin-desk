@@ -81,7 +81,7 @@ export function EpochSimulator() {
               <li
                 key={agent.id}
                 className={cn(
-                  "flex items-center justify-between gap-3 rounded-md border px-3.5 py-2.5 transition-all duration-300",
+                  "flex items-center justify-between gap-3 rounded-md border px-3.5 py-2.5 transition-[border-color,background-color] duration-300",
                   pruned
                     ? "border-pruned/40 bg-pruned/10"
                     : agent.belowFloor

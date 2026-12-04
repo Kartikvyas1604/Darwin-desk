@@ -36,9 +36,3 @@ export function Panel({
     </section>
   );
 }
-
-export function PanelKpi({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={cn("font-mono tabular-nums", className)}>{children}</div>
-  );
-}

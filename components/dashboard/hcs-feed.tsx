@@ -59,8 +59,11 @@ export function HcsFeed({
       </div>
 
       <ul ref={scroller} className="min-h-0 flex-1 divide-y divide-edge overflow-y-auto">
-        {events.slice(0, 24).map((e) => (
-          <li key={`${e.seq}-${e.ts}-${e.txRef}`} className="px-3.5 py-2.5">
+        {events.slice(0, 24).map((e, i) => (
+          <li
+            key={`${e.seq}-${e.ts}-${e.txRef}`}
+            className={cn("px-3.5 py-2.5", i === 0 && "row-in")}
+          >
             <div className="flex items-center justify-between gap-2">
               <span
                 className={cn(

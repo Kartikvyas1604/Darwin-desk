@@ -130,6 +130,19 @@ html.lenis body {
   animation: dd-pulse 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+@keyframes dd-row-in {
+  0% {
+    background-color: color-mix(in oklab, var(--phosphor) 12%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@utility row-in {
+  animation: dd-row-in 1.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
 @utility motion-none {
   animation: none;
 }
