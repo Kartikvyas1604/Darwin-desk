@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Line, Float, Sparkles } from "@react-three/drei";
+import { Line, Sparkles } from "@react-three/drei";
 
 /**
  * FleetConstellation — the hero 3D scene.
@@ -131,9 +131,10 @@ function PrunedNode({ motionOk }: { motionOk: boolean }) {
     group.current.position.y = y;
     const fade = Math.max(0.12, 0.5 * (1 - phase));
     group.current.scale.setScalar(0.8 + phase * 0.4);
-    (group.current.children[0] as THREE.Mesh).material &&
-      (((group.current.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = fade);
-    ((group.current.children[1] as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = fade * 0.6;
+    const sphere = group.current.children[0] as THREE.Mesh;
+    (sphere.material as THREE.MeshBasicMaterial).opacity = fade;
+    const torus = group.current.children[1] as THREE.Mesh;
+    (torus.material as THREE.MeshBasicMaterial).opacity = fade * 0.6;
   });
   return (
     <group ref={group} position={[2.4, -1.15, 1.4]}>
@@ -206,10 +207,13 @@ function SceneRig({ children, motionOk }: { children: React.ReactNode; motionOk:
 }
 
 function SceneContent() {
-  const [motionOk, setMotionOk] = useState(true);
-  useEffect(() => {
-    setMotionOk(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }, []);
+  // Canvas contents render client-side only (loaded via next/dynamic ssr:false),
+  // so reading the media query in the initializer is hydration-safe.
+  const [motionOk] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   return (
     <>
       <ambientLight intensity={0.4} />

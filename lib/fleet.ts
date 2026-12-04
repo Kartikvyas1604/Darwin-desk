@@ -102,7 +102,7 @@ export const STRATEGY_META: Record<
 // ---------- Roster ----------
 
 /** Fixed reference time for the demo (all timestamps derive from this). */
-export const DEMO_BASE_TS = 1765000000; // 2026-12-06 ~04:26 UTC
+export const DEMO_BASE_TS = 1796428800; // 2026-12-05 00:00 UTC — event stream sits just in the past
 export const DEMO_EPOCH = 12;
 
 export const FLEET: AgentState[] = [
@@ -223,13 +223,18 @@ function fakeTxRef(rand: () => number): string {
 
 const PER_AGENT_PROFILE: Record<
   string,
-  { x402Rate: number; defiRate: number; infRate: number; failure: boolean }
+  { x402Min: number; x402Var: number; defiGain: [number, number]; infN: [number, number]; infCost: [number, number] }
 > = {
-  "guard-01": { x402Rate: 1.0, defiRate: 0.5, infRate: 1.0, failure: false },
-  "maker-02": { x402Rate: 0.4, defiRate: 1.2, infRate: 1.1, failure: false },
-  "scout-03": { x402Rate: 0.15, defiRate: 0.0, infRate: 1.0, failure: true },
-  "guard-04": { x402Rate: 0.8, defiRate: 0.3, infRate: 0.9, failure: false },
-  "scout-04": { x402Rate: 0.1, defiRate: 0.0, infRate: 0.8, failure: true },
+  // guard-01 is the fittest survivor: steady quotes + one meaningful defi win per epoch.
+  "guard-01": { x402Min: 2, x402Var: 2, defiGain: [400_000, 1_300_000], infN: [3, 5], infCost: [10_000, 45_000] },
+  // maker-02: mostly defi execution revenue.
+  "maker-02": { x402Min: 0, x402Var: 2, defiGain: [200_000, 800_000], infN: [3, 5], infCost: [12_000, 48_000] },
+  // scout-03: spends on inference, rarely sells a quote — the agent the epoch kills.
+  "scout-03": { x402Min: 0, x402Var: 1, defiGain: [0, 0], infN: [5, 7], infCost: [20_000, 40_000] },
+  // guard-04: spawned at epoch 11, inherits guard-01's edge at a lower price.
+  "guard-04": { x402Min: 1, x402Var: 2, defiGain: [150_000, 500_000], infN: [3, 4], infCost: [8_000, 30_000] },
+  // scout-04: already pruned, epoch 10 only.
+  "scout-04": { x402Min: 0, x402Var: 1, defiGain: [0, 0], infN: [4, 6], infCost: [18_000, 36_000] },
 };
 
 const DECISION_NOTES: Record<StrategyType, string[]> = {
@@ -261,9 +266,9 @@ export function generateLedger(): HcsLedgerEvent[] {
     const firstEpoch = agent.spawnedEpoch;
     for (let epoch = firstEpoch; epoch <= DEMO_EPOCH; epoch++) {
       const epochStart = DEMO_BASE_TS - (DEMO_EPOCH - epoch) * 3600;
-      const nX402 = Math.floor(rand() * 4 * profile.x402Rate);
-      const nDefi = Math.floor(rand() * 2 * profile.defiRate);
-      const nInf = Math.floor(rand() * 5) + 2;
+      const nX402 = profile.x402Min + Math.floor(rand() * profile.x402Var);
+      const hasDefi = profile.defiGain[1] > 0;
+      const nInf = profile.infN[0] + Math.floor(rand() * (profile.infN[1] - profile.infN[0] + 1));
       const nGas = Math.floor(rand() * 2) + 1;
 
       const push = (
@@ -303,8 +308,9 @@ export function generateLedger(): HcsLedgerEvent[] {
           Math.floor(rand() * 55) + 1,
         );
       }
-      for (let i = 0; i < nDefi; i++) {
-        const gain = BigInt(Math.floor(rand() * 900_000) + 120_000);
+      if (hasDefi) {
+        const [lo, hi] = profile.defiGain;
+        const gain = BigInt(Math.floor(rand() * (hi - lo)) + lo);
         push(
           "REVENUE_DEFI",
           gain,
@@ -313,13 +319,12 @@ export function generateLedger(): HcsLedgerEvent[] {
         );
       }
       for (let i = 0; i < nInf; i++) {
-        const cost = BigInt(Math.floor(rand() * 9_000) + 2_500);
+        const [lo, hi] = profile.infCost;
+        const cost = BigInt(Math.floor(rand() * (hi - lo)) + lo);
         push(
           "COST_INFERENCE",
           -cost,
-          profile.failure && rand() > 0.6
-            ? DECISION_NOTES[agent.strategyType]![3] ?? "Inference spent, no sale"
-            : "LLM inference paid via x402",
+          "LLM inference paid via x402",
           Math.floor(rand() * 55) + 1,
         );
       }

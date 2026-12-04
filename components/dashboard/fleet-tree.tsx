@@ -128,7 +128,7 @@ function SelectedAgent({
         <div className="flex justify-between gap-3">
           <dt className="text-ink-muted">agent-registration</dt>
           <dd className="truncate text-ink" title={records.agentRegistration}>
-            ENSIP-25 = "1"
+            {`ENSIP-25 = "1"`}
           </dd>
         </div>
         <div className="flex justify-between gap-3">

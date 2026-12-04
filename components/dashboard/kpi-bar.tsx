@@ -34,7 +34,7 @@ export function KpiBar({
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-edge bg-edge md:grid-cols-3 xl:grid-cols-6">
       <div className="bg-surface p-3.5">
         <dt className="font-mono text-[10px] uppercase tracking-[0.13em] text-ink-muted">
-          Fleet net P&L · ep {epoch}
+          Fleet net P&L · thru ep {epoch}
         </dt>
         <dd className="mt-1.5 text-lg font-semibold">
           <CountUp

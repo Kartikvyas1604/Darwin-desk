@@ -14,7 +14,7 @@ export default function NotFound() {
         This subname was pruned.
       </h1>
       <p className="mt-3 max-w-md text-[14px] leading-relaxed text-ink-muted">
-        The page you asked for doesn't exist in the namespace. Negative-margin agents get
+        The page you asked for doesn&apos;t exist in the namespace. Negative-margin agents get
         deleted — so do dead links.
       </p>
       <Link

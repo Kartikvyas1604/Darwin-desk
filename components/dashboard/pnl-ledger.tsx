@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { EnsName, ExplorerLink, PnlValue } from "@/components/ui/ledger";
 import { NetworkBadge } from "@/components/ui/badge";
-import { formatAgo, formatUsdcSigned, truncateMid } from "@/lib/format";
+import { formatUtc, truncateMid } from "@/lib/format";
 import type { HcsLedgerEvent, LedgerKind } from "@/lib/fleet";
 
 const KIND_TONE: Record<LedgerKind, string> = {
@@ -46,11 +46,9 @@ function matches(filter: FilterKey, e: HcsLedgerEvent): boolean {
 /** P&L ledger — spec §7.3 panel 3a. Every row carries its network badge + explorer link. */
 export function PnlLedger({
   events,
-  now,
   className,
 }: {
   events: HcsLedgerEvent[];
-  now: number;
   className?: string;
 }) {
   const [filter, setFilter] = useState<FilterKey>("all");
@@ -88,8 +86,8 @@ export function PnlLedger({
             <li key={`${e.seq}-${e.ts}-${e.txRef}`} className="group">
               <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-3.5 py-2.5 transition-colors duration-100 group-hover:bg-elevated/70 max-md:px-3">
                 {/* time + seq */}
-                <div className="flex w-24 shrink-0 flex-col font-mono text-[10px] text-ink-muted max-md:w-20">
-                  <span className="tabular-nums">{formatAgo(e.ts, now)}</span>
+                <div className="flex w-28 shrink-0 flex-col font-mono text-[10px] text-ink-muted max-md:w-24">
+                  <span className="tabular-nums">{formatUtc(e.ts)}</span>
                   <span>#{e.seq}</span>
                 </div>
 

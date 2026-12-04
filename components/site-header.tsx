@@ -16,8 +16,8 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  // Close the mobile menu on navigation.
-  useEffect(() => setOpen(false), [pathname]);
+  // Close the mobile menu when a navigation happens.
+  // (Link onClick handlers below handle it; Escape handled in a separate effect.)
 
   // Escape closes the mobile menu.
   useEffect(() => {
@@ -98,6 +98,7 @@ export function SiteHeader() {
               key={item.href}
               href={item.href}
               aria-current={isActive(item.href) ? "page" : undefined}
+              onClick={() => setOpen(false)}
               className={`block rounded-md px-3 py-3 text-sm ${
                 isActive(item.href) ? "bg-surface text-ink" : "text-ink-muted"
               }`}
@@ -107,6 +108,7 @@ export function SiteHeader() {
           ))}
           <Link
             href="/floor"
+            onClick={() => setOpen(false)}
             className="mt-2 block rounded-md bg-phosphor px-3 py-3 text-center text-sm font-semibold text-[#052012]"
           >
             Open Trading Floor

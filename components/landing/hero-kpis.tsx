@@ -15,7 +15,7 @@ const usd2 = (v: number) =>
 
 const CELLS = [
   {
-    label: "Fleet net P&L · epoch",
+    label: "Fleet net P&L · thru ep 12",
     sub: "Revenue − inference − gas, HCS-derived",
     tone: "pnl" as const,
   },

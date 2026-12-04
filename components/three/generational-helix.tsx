@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Line, Sparkles } from "@react-three/drei";
@@ -83,10 +83,13 @@ function Helix({ motionOk }: { motionOk: boolean }) {
 }
 
 function SceneContent() {
-  const [motionOk, setMotionOk] = useState(true);
-  useEffect(() => {
-    setMotionOk(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }, []);
+  // Canvas contents render client-side only (loaded via next/dynamic ssr:false),
+  // so reading the media query in the initializer is hydration-safe.
+  const [motionOk] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   return (
     <>
       <ambientLight intensity={0.5} />

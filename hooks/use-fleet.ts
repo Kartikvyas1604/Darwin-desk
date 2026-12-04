@@ -89,7 +89,6 @@ function nextLiveEvent(
 export interface FleetStore {
   snapshot: FleetSnapshot;
   events: HcsLedgerEvent[];
-  now: number;
   epoch: number;
   agents: AgentState[];
   runEpoch: () => EpochResult;
@@ -116,17 +115,14 @@ export function useFleet(): FleetStore {
   const [agents, setAgents] = useState<AgentState[]>(FLEET);
   const [epoch, setEpoch] = useState(DEMO_EPOCH);
   const [extraEvents, setExtraEvents] = useState<HcsLedgerEvent[]>([]);
-  const [now, setNow] = useState(() => 1765000000 + 3600); // static first render = SSR value
   const rng = useRef(makeContinuationRng());
   const seqRef = useRef(4999);
   const lastTick = useRef(0);
 
   // Live tick — client only, seeded continuation.
   useEffect(() => {
-    setNow(Math.floor(Date.now() / 1000));
     const id = setInterval(() => {
       const nowSeconds = Math.floor(Date.now() / 1000);
-      setNow(nowSeconds);
       if (nowSeconds - lastTick.current < 2) return;
       lastTick.current = nowSeconds;
       seqRef.current += 1;
@@ -260,5 +256,5 @@ export function useFleet(): FleetStore {
     return tx;
   }, [agents]);
 
-  return { snapshot, events, now, epoch, agents, runEpoch, settleX402Hire, runGuardrailSwap };
+  return { snapshot, events, epoch, agents, runEpoch, settleX402Hire, runGuardrailSwap };
 }

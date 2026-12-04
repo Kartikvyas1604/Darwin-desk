@@ -72,7 +72,7 @@ export function Hero() {
 
         <p className="mt-8 hidden items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted md:flex">
           Scroll
-          <ArrowDown className="size-3.5 animate-bounce motion-safe:animate-bounce" aria-hidden />
+          <ArrowDown className="size-3.5 motion-safe:animate-bounce" aria-hidden />
         </p>
       </div>
     </section>

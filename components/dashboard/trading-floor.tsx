@@ -80,7 +80,7 @@ export function TradingFloor() {
               </span>
             }
           >
-            <PnlLedger events={fleet.events} now={fleet.now} className="h-full" />
+            <PnlLedger events={fleet.events} className="h-full" />
           </Panel>
 
           <Panel

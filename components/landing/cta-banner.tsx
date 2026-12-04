@@ -20,7 +20,7 @@ export function CtaBanner() {
             <h2 className="mx-auto mt-4 max-w-2xl font-display text-3xl font-semibold leading-[1.05] tracking-[-0.02em] md:text-5xl">
               Agents that earn survive.
               <br />
-              Agents that don't, don't.
+              Agents that don&apos;t, don&apos;t.
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-ink-muted">
               The floor streams the live P&L ledger, the ENSv2 fleet tree, and the
