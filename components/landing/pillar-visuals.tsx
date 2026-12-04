@@ -2,12 +2,12 @@ import { ArrowUpRight, Check, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /**
- * Miniature product surfaces embedded in the pillar cards — real UI vignettes
- * (x402 receipt, ENSv2 tree, hook verdicts) instead of text walls. Pure DOM,
- * server-rendered, zero image weight.
+ * Miniature product surfaces embedded in the landing cards — real UI vignettes
+ * (x402 receipt, ENSv2 tree, hook verdicts, failure states, floor preview)
+ * instead of text walls. Pure DOM, server-rendered, zero image weight.
  */
 
-function MiniWindow({
+export function MiniWindow({
   title,
   children,
   className,
@@ -31,7 +31,7 @@ function MiniWindow({
   );
 }
 
-function MiniRow({
+export function MiniRow({
   children,
   className,
 }: {
