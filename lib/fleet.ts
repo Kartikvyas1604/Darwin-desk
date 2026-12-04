@@ -205,7 +205,7 @@ function mulberry32(seed: number) {
   };
 }
 
-const SEED = 0xd4r5w1n;
+const SEED = 0xd425711; // deterministic demo seed ("darwin" hex-ish, valid)
 
 function fakeHash(rand: () => number): `0x${string}` {
   let out = "0x";

@@ -7,17 +7,22 @@
  * happens after precision is already capped.
  */
 
-const MICRO = 1_000_000n;
-
 export type UsdcContext = "compact" | "detailed";
 export type SignContext = "pnl" | "absolute";
 
-function roundHalfAwayFromZeroToHundredths(micros: bigint): bigint {
-  // $0.01 = 10_000 micros. Round |micros| half-up in bigint, reapply sign.
+/**
+ * Round |micros| half away from zero to `dp` decimal places, in integer units
+ * of 10^-dp dollars (e.g. dp=2 → cents, dp=4 → $0.0001 units).
+ */
+function roundHalfAwayFromZeroToUnits(micros: bigint, dp: 2 | 4): bigint {
+  const divisor = 10n ** BigInt(6 - dp);
+  const half = divisor / 2n;
   const abs = micros < 0n ? -micros : micros;
-  const cents = (abs + 5_000n) / 10_000n; // value in hundredths of a dollar
-  return micros < 0n ? -cents : cents;
+  const units = (abs + half) / divisor;
+  return micros < 0n ? -units : units;
 }
+
+const TINY_MARKER: Record<2 | 4, string> = { 2: "<$0.01", 4: "<$0.0001" };
 
 function abbreviateCents(cents: number): string {
   // Display-only abbreviation on an already-rounded integer (cents).
@@ -39,51 +44,56 @@ function abbreviateCents(cents: number): string {
  * - pnl context: always signed (`+`/`-`), never for zero.
  * - absolute context: `-` only for negatives.
  * - compact: abbreviates >= $1K as K/M/B; detailed: full value with commas.
+ * - dp: decimal places (2 default; the spec's KPI bar uses 4).
  */
 export function formatUsdc(
   micros: bigint | null | undefined,
-  opts: { context?: UsdcContext; sign?: SignContext } = {},
+  opts: { context?: UsdcContext; sign?: SignContext; dp?: 2 | 4 } = {},
 ): string {
-  const { context = "detailed", sign = "absolute" } = opts;
+  const { context = "detailed", sign = "absolute", dp = 2 } = opts;
   if (micros === null || micros === undefined) return "--";
 
-  const cents = roundHalfAwayFromZeroToHundredths(micros); // signed integer, $0.01 units
-  const isNegative = cents < 0;
-  const absCents = isNegative ? -cents : cents;
+  const units = roundHalfAwayFromZeroToUnits(micros, dp); // signed integer, 10^-dp dollar units
+  const isNegative = units < 0n;
+  const absUnits = isNegative ? -units : units;
+  const unitScale = 10n ** BigInt(dp); // units per dollar
 
-  if (absCents === 0n) return "$0.00"; // signed zero forbidden
-  if (absCents < 1n) {
-    // Rounds to zero but isn't: tiny marker
-    return isNegative ? "-<$0.01" : sign === "pnl" ? "+<$0.01" : "<$0.01";
+  if (absUnits === 0n) {
+    if (micros === 0n) return "$0.00"; // signed zero forbidden, exact zero shows type zero
+    // Rounds to zero at this dp but isn't: tiny marker
+    const marker = TINY_MARKER[dp];
+    return isNegative ? `-${marker}` : sign === "pnl" ? `+${marker}` : marker;
   }
 
   const prefix = isNegative ? "-" : sign === "pnl" ? "+" : "";
 
-  if (context === "compact") {
-    const nCents = Number(absCents);
+  if (context === "compact" && dp === 2) {
+    const nCents = Number(absUnits);
     return `${prefix}${abbreviateCents(nCents)}`;
   }
 
-  const dollars = absCents / 100n;
-  const frac = absCents % 100n;
+  const dollars = absUnits / unitScale;
+  const frac = absUnits % unitScale;
   const whole = dollars.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return `${prefix}$${whole}.${frac.toString().padStart(2, "0")}`;
+  return `${prefix}$${whole}.${frac.toString().padStart(dp, "0")}`;
 }
 
 /** Unsigned USDC amount (balances, prices, caps). */
 export function formatUsdcAbsolute(
   micros: bigint | null | undefined,
   context: UsdcContext = "detailed",
+  dp: 2 | 4 = 2,
 ): string {
-  return formatUsdc(micros, { context, sign: "absolute" });
+  return formatUsdc(micros, { context, sign: "absolute", dp });
 }
 
 /** Signed USDC delta (P&L, revenue vs cost). */
 export function formatUsdcSigned(
   micros: bigint | null | undefined,
   context: UsdcContext = "detailed",
+  dp: 2 | 4 = 2,
 ): string {
-  return formatUsdc(micros, { context, sign: "pnl" });
+  return formatUsdc(micros, { context, sign: "pnl", dp });
 }
 
 /**

@@ -1,0 +1,100 @@
+import { Check, X } from "lucide-react";
+import { Reveal } from "@/components/motion/reveal";
+import { Section, SectionHeading } from "@/components/ui/section";
+import { NetworkBadge } from "@/components/ui/badge";
+import { truncateMid } from "@/lib/format";
+
+const PROOF = [
+  {
+    allowed: true,
+    label: "Compliant rebalance",
+    detail: "Swap $38.20 ≤ cap $50.00 · tick delta 42 within 200-tick window",
+    event: "AgentSwapAllowed(agent, poolId, amount)",
+    txRef: "0x9f3a11c2d0e4b7f6a5d8c9e2b104fa3d17c8e601aa29",
+    network: "UNICHAIN_SEPOLIA" as const,
+  },
+  {
+    allowed: false,
+    label: "Rogue over-cap trade",
+    detail: "Swap $120.00 > cap $50.00 · dailySpent $47.10 + amount > dailyLimit",
+    event: "AgentCapExceeded(agent, requested, maxAllowed)",
+    txRef: "0x22c7b4d9e1f80a35c6d2b94e7f01a8c3d5e96b47cc17",
+    network: "UNICHAIN_SEPOLIA" as const,
+  },
+] as const;
+
+export function Guardrail() {
+  return (
+    <Section className="border-t border-edge">
+      <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.2fr]">
+        <div>
+          <SectionHeading
+            eyebrow="Onchain guardrails"
+            title="The hook doesn't ask permission. It reverts."
+            lead="A hallucinating LLM cannot talk its way past AgentGuardHook. Per-swap notional caps, rolling daily limits and a 200-tick volatility circuit breaker are checked inside beforeSwap — the trade either fits the policy or the transaction dies."
+          />
+          <Reveal delay={0.15}>
+            <dl className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-edge bg-edge font-mono">
+              {[
+                ["maxSwapAmount", "$50.00"],
+                ["dailyLimit", "$200.00"],
+                ["maxTickΔ / 300s", "200 ticks"],
+              ].map(([k, v]) => (
+                <div key={k} className="bg-surface p-4">
+                  <dt className="text-[10px] uppercase tracking-[0.12em] text-ink-muted">{k}</dt>
+                  <dd className="mt-1.5 text-sm font-semibold text-ink">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
+        </div>
+
+        <div className="grid gap-4">
+          {PROOF.map((tx, i) => (
+            <Reveal key={tx.label} delay={i * 0.12}>
+              <article
+                className={`rounded-lg border bg-surface p-5 ${
+                  tx.allowed ? "border-phosphor/30" : "border-pruned/30"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span
+                    className={`inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] ${
+                      tx.allowed ? "text-phosphor" : "text-pruned"
+                    }`}
+                  >
+                    {tx.allowed ? (
+                      <Check className="size-4" strokeWidth={2.5} aria-hidden />
+                    ) : (
+                      <X className="size-4" strokeWidth={2.5} aria-hidden />
+                    )}
+                    {tx.allowed ? "Swap allowed" : "Reverted"}
+                  </span>
+                  <NetworkBadge network={tx.network} />
+                </div>
+                <h3 className="mt-3.5 font-display text-lg font-semibold tracking-tight">
+                  {tx.label}
+                </h3>
+                <p className="mt-1.5 font-mono text-[12px] leading-relaxed text-ink-muted">
+                  {tx.detail}
+                </p>
+                <p
+                  className={`mt-3 rounded-md border px-3 py-2 font-mono text-[11px] ${
+                    tx.allowed
+                      ? "border-phosphor/25 bg-phosphor-dim/50 text-phosphor"
+                      : "border-pruned/25 bg-pruned/10 text-pruned"
+                  }`}
+                >
+                  {tx.event}
+                </p>
+                <p className="mt-3 font-mono text-[11px] text-ink-muted">
+                  tx {truncateMid(tx.txRef, 10, 6)}
+                </p>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </Section>
+  );
+}
