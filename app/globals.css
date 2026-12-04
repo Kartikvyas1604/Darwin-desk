@@ -1,26 +1,149 @@
 @import "tailwindcss";
 
+/*
+ * DarwinDesk — Bio-Terminal design tokens (see brand.md).
+ * Dark-native single theme. Near-black base with green undertone; never pure #000.
+ * Surfaces lift by shade; separation via 1px borders; phosphor green = survival.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-base: #070b09;
+  --bg-surface: #0b110d;
+  --bg-elevated: #101812;
+  --border: #1d2a21;
+  --border-strong: #2a3d2f;
+  --fg: #e6f1e8;
+  --fg-muted: #9ab4a2;
+  --phosphor: #3bf08b;
+  --phosphor-dim: #163322;
+  --pruned: #ff5d5d;
+  --amber: #ffb224;
+  --evm-blue: #7fb5ff;
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-base: var(--bg-base);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-edge: var(--border);
+  --color-edge-strong: var(--border-strong);
+  --color-ink: var(--fg);
+  --color-ink-muted: var(--fg-muted);
+  --color-phosphor: var(--phosphor);
+  --color-phosphor-dim: var(--phosphor-dim);
+  --color-pruned: var(--pruned);
+  --color-amber: var(--amber);
+  --color-evm: var(--evm-blue);
+
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: auto;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg-base);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--phosphor) 30%, transparent);
+  color: var(--fg);
+}
+
+/* Focus — brand-colored ring, visible on dark surfaces */
+*:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--bg-base),
+    0 0 0 4px color-mix(in oklab, var(--phosphor) 80%, transparent);
+}
+
+/* Thin instrument-panel scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 8px;
+  border: 3px solid var(--bg-base);
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* ---- Signature textures (backdrops only, ≤6% opacity) ---- */
+
+@utility grid-texture {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--fg) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--fg) 4%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+@utility scanline {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--phosphor) 7%, transparent),
+    transparent 30%,
+    transparent 70%,
+    color-mix(in oklab, var(--phosphor) 4%, transparent)
+  );
+}
+
+/* ---- Status system ---- */
+
+@keyframes dd-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in oklab, currentColor 0%, transparent);
+  }
+}
+
+@utility pulse-dot {
+  animation: dd-pulse 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@utility motion-none {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
