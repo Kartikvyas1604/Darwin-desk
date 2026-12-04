@@ -28,7 +28,7 @@ Amber for warnings (zero-revenue agents, volatility breaker). Blue is semantic i
 | `--border` | `#1D2A21` | 1px panel borders |
 | `--border-strong` | `#2A3D2F` | Hover / active borders |
 | `--fg` | `#E6F1E8` | Primary text (soft green-white, never pure white) |
-| `--fg-muted` | `#9AB4A2` | Secondary text |
+| `--fg-muted` | `#AAC6B4` | Secondary text (≥ 8:1 on base — muted must never whisper) |
 | `--phosphor` | `#3BF08B` | Survival accent: active agents, revenue, CTAs |
 | `--pruned` | `#FF5D5D` | Pruned agents, reverts, negative P&L |
 | `--amber` | `#FFB224` | Warnings, zero-revenue flags, volatility breaker |

@@ -21,7 +21,7 @@ const VARIANTS = {
 } as const;
 
 const SIZES = {
-  sm: "h-9 px-3.5 text-[13px]",
+  sm: "h-9 px-3.5 text-[13px] max-md:h-10",
   md: "h-10 px-5 text-sm",
   lg: "h-12 px-6 text-[15px]",
 } as const;

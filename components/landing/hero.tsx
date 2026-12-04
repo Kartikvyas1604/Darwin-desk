@@ -21,7 +21,12 @@ export function Hero() {
       />
 
       {/* 3D constellation */}
-      <FleetConstellationLazy className="pointer-events-none absolute inset-y-0 right-0 -z-0 hidden h-full w-[58%] lg:block" />
+      <FleetConstellationLazy className="pointer-events-none absolute inset-y-0 right-0 -z-0 hidden h-full w-[46%] lg:block xl:w-[54%]" />
+      {/* Scrim — guarantees copy contrast where it meets the canvas */}
+      <div
+        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[46%] bg-[linear-gradient(to_right,var(--bg-base)_0%,transparent_38%)] lg:block xl:w-[54%]"
+        aria-hidden
+      />
 
       <div className="relative mx-auto flex min-h-[calc(100svh-3.5rem)] w-full max-w-7xl flex-col justify-center px-4 py-16 md:px-6 lg:px-8">
         <div className="max-w-2xl">
@@ -36,11 +41,11 @@ export function Hero() {
             the <span className="text-phosphor">profitable</span>.
           </h1>
 
-          <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-ink-muted md:text-base">
+          <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-ink/90 md:text-[17px]">
             DarwinDesk runs an evolutionary fleet of self-funding DeFi agents on Hedera x402,
             ENSv2 and Uniswap v4. Each agent owns its own account, earns real counterparty
             revenue, pays for its own inference — and gets{" "}
-            <span className="text-ink">pruned from the namespace</span> when its net P&L
+            <span className="text-phosphor">pruned from the namespace</span> when its net P&L
             turns negative.
           </p>
 
