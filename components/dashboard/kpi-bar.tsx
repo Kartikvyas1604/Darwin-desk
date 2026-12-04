@@ -6,8 +6,8 @@ import { formatUsdcAbsolute } from "@/lib/format";
 import type { FleetSnapshot } from "@/lib/fleet";
 
 /**
- * Top KPI bar — spec §7.3 panel 1. Net P&L renders at 4 decimals ($0.0000)
- * per the product spec; all figures are tabular monospace.
+ * Top KPI bar — the four numbers that matter, roomy and calm. Net P&L at
+ * 4 decimals ($0.0000) per the product spec, tabular monospace throughout.
  */
 export function KpiBar({
   snapshot,
@@ -22,78 +22,63 @@ export function KpiBar({
   prunedCount: number;
   decisionCount: number;
 }) {
+  const netPnl = Number(snapshot.totals.netPnlMicroUsd) / 1_000_000;
   const usd4 = (v: number) =>
     `${v < 0 ? "-" : "+"}$${Math.abs(v).toLocaleString("en-US", {
       minimumFractionDigits: 4,
       maximumFractionDigits: 4,
     })}`;
 
-  const netPnl = Number(snapshot.totals.netPnlMicroUsd) / 1_000_000;
-
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-edge bg-edge md:grid-cols-3 xl:grid-cols-6">
-      <div className="bg-surface p-3.5">
-        <dt className="font-mono text-[10px] uppercase tracking-[0.13em] text-ink-muted">
+    <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="rounded-lg border border-edge bg-surface p-5">
+        <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
           Fleet net P&L · thru ep {epoch}
         </dt>
         <dd
-          className={`mt-1.5 text-lg font-semibold ${
+          className={`mt-2.5 text-[22px] font-semibold leading-none ${
             netPnl >= 0 ? "text-phosphor" : "text-pruned"
           }`}
         >
           <FlashValue value={netPnl} render={(v) => usd4(v)} />
         </dd>
+        <p className="mt-2.5 text-[11px] text-ink-muted">Revenue − inference − gas</p>
       </div>
 
-      <div className="bg-surface p-3.5">
-        <dt className="font-mono text-[10px] uppercase tracking-[0.13em] text-ink-muted">
+      <div className="rounded-lg border border-edge bg-surface p-5">
+        <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
           External x402 revenue
         </dt>
-        <dd className="mt-1.5 text-lg font-semibold text-ink">
+        <dd className="mt-2.5 text-[22px] font-semibold leading-none text-ink">
           {formatUsdcAbsolute(snapshot.externalRevenueMicroUsd, "compact")}
         </dd>
+        <p className="mt-2.5 text-[11px] text-ink-muted">Non-builder counterparties only</p>
       </div>
 
-      <div className="bg-surface p-3.5">
-        <dt className="font-mono text-[10px] uppercase tracking-[0.13em] text-ink-muted">
-          Active / pruned
+      <div className="rounded-lg border border-edge bg-surface p-5">
+        <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
+          Fleet status
         </dt>
-        <dd className="mt-1.5 flex items-baseline gap-1.5 text-lg font-semibold">
+        <dd className="mt-2.5 flex items-baseline gap-2 text-[22px] font-semibold leading-none">
           <span className="text-phosphor tabular-nums">{activeCount}</span>
-          <span className="text-ink-muted">/</span>
+          <span className="text-ink-muted text-base">active</span>
           <span className="text-pruned tabular-nums">{prunedCount}</span>
+          <span className="text-ink-muted text-base">pruned</span>
         </dd>
-      </div>
-
-      <div className="bg-surface p-3.5">
-        <dt className="font-mono text-[10px] uppercase tracking-[0.13em] text-ink-muted">
-          Gross revenue
-        </dt>
-        <dd className="mt-1.5 text-lg font-semibold text-ink">
-          {formatUsdcAbsolute(snapshot.totals.grossRevenueMicroUsd, "compact")}
-        </dd>
-      </div>
-
-      <div className="bg-surface p-3.5">
-        <dt className="font-mono text-[10px] uppercase tracking-[0.13em] text-ink-muted">
-          Total cost
-        </dt>
-        <dd className="mt-1.5 text-lg font-semibold text-ink">
-          −{formatUsdcAbsolute(snapshot.totals.totalCostMicroUsd, "compact")}
-        </dd>
-      </div>
-
-      <div className="bg-surface p-3.5">
-        <dt className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.13em] text-ink-muted">
-          State hash
-          <CopyButton value={snapshot.stateHash} label="state hash" className="size-6" />
-        </dt>
-        <dd className="mt-1.5 flex items-baseline gap-2 text-lg font-semibold">
-          <span className="font-mono text-ink">{snapshot.stateHash}</span>
-        </dd>
-        <p className="mt-0.5 font-mono text-[10px] text-ink-muted">
+        <p className="mt-2.5 text-[11px] text-ink-muted">
           {decisionCount} decisions replayed
         </p>
+      </div>
+
+      <div className="rounded-lg border border-edge bg-surface p-5">
+        <dt className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
+          Deterministic state hash
+          <CopyButton value={snapshot.stateHash} label="state hash" className="size-6" />
+        </dt>
+        <dd className="mt-2.5 font-mono text-[22px] font-semibold leading-none text-ink">
+          {snapshot.stateHash}
+        </dd>
+        <p className="mt-2.5 text-[11px] text-ink-muted">Replay-verified via mirror node</p>
       </div>
     </dl>
   );

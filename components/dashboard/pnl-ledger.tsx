@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { EnsName, ExplorerLink, PnlValue } from "@/components/ui/ledger";
-import { NetworkBadge } from "@/components/ui/badge";
 import { formatUtc, truncateMid } from "@/lib/format";
 import type { HcsLedgerEvent, LedgerKind } from "@/lib/fleet";
 
@@ -43,7 +42,7 @@ function matches(filter: FilterKey, e: HcsLedgerEvent): boolean {
   return true;
 }
 
-/** P&L ledger — spec §7.3 panel 3a. Every row carries its network badge + explorer link. */
+/** P&L ledger — one calm line per event; detail on hover, tx one click away. */
 export function PnlLedger({
   events,
   className,
@@ -53,13 +52,13 @@ export function PnlLedger({
 }) {
   const [filter, setFilter] = useState<FilterKey>("all");
   const rows = useMemo(
-    () => events.filter((e) => matches(filter, e)).slice(0, 60),
+    () => events.filter((e) => matches(filter, e)).slice(0, 50),
     [events, filter],
   );
 
   return (
     <div className={cn("flex min-h-0 flex-col", className)}>
-      <div className="flex items-center gap-1 border-b border-edge px-3 py-2" role="group" aria-label="Ledger filters">
+      <div className="flex items-center gap-1 border-b border-edge px-4 py-2.5" role="group" aria-label="Ledger filters">
         {FILTERS.map((f) => (
           <button
             key={f.key}
@@ -67,7 +66,7 @@ export function PnlLedger({
             onClick={() => setFilter(f.key)}
             aria-pressed={filter === f.key}
             className={cn(
-              "rounded-md px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors duration-100 max-md:h-10",
+              "rounded-md px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors duration-100",
               filter === f.key
                 ? "bg-elevated text-phosphor"
                 : "text-ink-muted hover:bg-elevated hover:text-ink",
@@ -82,44 +81,38 @@ export function PnlLedger({
         <EmptyLedger />
       ) : (
         <ul className="min-h-0 flex-1 divide-y divide-edge overflow-y-auto">
-          {rows.map((e) => (
-            <li key={`${e.seq}-${e.ts}-${e.txRef}`} className="group">
-              <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-3.5 py-2.5 transition-colors duration-100 group-hover:bg-elevated/70 max-md:px-3">
-                {/* time + seq */}
-                <div className="flex w-28 shrink-0 flex-col font-mono text-[10px] text-ink-muted max-md:w-24">
-                  <span className="tabular-nums">{formatUtc(e.ts)}</span>
-                  <span>#{e.seq}</span>
+          {rows.map((e) => {
+            const isNeutral = e.kind === "DECISION" || e.kind.startsWith("EVOLUTION");
+            return (
+              <li
+                key={`${e.seq}-${e.ts}-${e.txRef}`}
+                title={e.note}
+                className="group grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 transition-colors duration-100 hover:bg-elevated/70"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className={cn("w-14 shrink-0 font-mono text-[10px] font-semibold tracking-[0.1em]", KIND_TONE[e.kind])}>
+                    {KIND_LABEL[e.kind]}
+                  </span>
+                  <EnsName name={`${e.agentId}.darwindesk.eth`} className="hidden text-[12px] sm:inline" />
+                  <span className="truncate font-mono text-[11px] text-ink-muted md:hidden">
+                    {e.agentId}
+                  </span>
                 </div>
 
-                {/* agent + note */}
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                    <span className={cn("font-mono text-[10px] font-semibold tracking-[0.1em]", KIND_TONE[e.kind])}>
-                      {KIND_LABEL[e.kind]}
-                    </span>
-                    <EnsName name={`${e.agentId}.darwindesk.eth`} className="text-[12px]" />
-                    <NetworkBadge network={e.txNetwork} className="max-md:hidden" />
-                  </div>
-                  <p className="mt-0.5 truncate font-mono text-[11px] text-ink-muted">{e.note}</p>
-                </div>
-
-                {/* amount + tx */}
-                <div className="flex shrink-0 flex-col items-end gap-1">
+                <div className="flex shrink-0 items-center gap-4">
+                  <span className="hidden font-mono text-[10px] text-ink-muted tabular-nums md:inline">
+                    {formatUtc(e.ts)}
+                  </span>
                   <PnlValue
-                    micros={e.kind === "DECISION" || e.kind.startsWith("EVOLUTION") ? 0n : BigInt(e.amountMicroUsd)}
-                    context="detailed"
-                    className={cn(
-                      "text-[12px]",
-                      (e.kind === "DECISION" || e.kind.startsWith("EVOLUTION")) && "text-ink-muted",
-                    )}
+                    micros={isNeutral ? 0n : BigInt(e.amountMicroUsd)}
+                    context="compact"
+                    className={cn("w-24 text-right text-[12px]", isNeutral && "text-ink-muted")}
                   />
-                  <ExplorerLink network={e.txNetwork} txRef={truncateMid(e.txRef, 8, 4)}>
-                    {truncateMid(e.txRef, 8, 4)}
-                  </ExplorerLink>
+                  <ExplorerLink network={e.txNetwork} txRef={truncateMid(e.txRef, 6, 3)} className="w-16 justify-end" />
                 </div>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
@@ -128,11 +121,11 @@ export function PnlLedger({
 
 function EmptyLedger() {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-12 text-center">
       <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
         No events match this filter
       </p>
-      <p className="text-[12px] text-ink-muted">
+      <p className="text-[13px] text-ink-muted">
         Revenue lands the moment an external agent pays a quote.
       </p>
     </div>

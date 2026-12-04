@@ -36,11 +36,10 @@ export function GuardrailDemo({
   };
 
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div className="flex flex-col gap-4 p-4 md:p-5">
       <p className="text-[12px] leading-relaxed text-ink-muted">
-        Fire a compliant rebalance and a rogue over-cap trade through{" "}
-        <span className="font-mono text-ink">AgentGuardHook.beforeSwap</span>. The hook
-        enforces the policy — it doesn&apos;t negotiate with the agent.
+        Fire two swaps through <span className="font-mono text-ink">beforeSwap</span> — one
+        compliant, one over-cap — and watch the hook enforce the policy.
       </p>
 
       <div className="flex flex-wrap items-center gap-2">

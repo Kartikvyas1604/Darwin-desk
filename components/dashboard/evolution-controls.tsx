@@ -6,8 +6,8 @@ import { EnsName } from "@/components/ui/ledger";
 import type { EpochResult } from "@/hooks/use-fleet";
 
 /**
- * Evolution controls — spec §7.3 panel 4. Admin-key gated epoch trigger;
- * the key field is type=password per the spec's threat model note.
+ * Evolution epoch trigger — one calm strip. Admin-gated; the key field is
+ * type=password per the spec's threat model note.
  */
 export function EvolutionControls({
   onRunEpoch,
@@ -26,41 +26,38 @@ export function EvolutionControls({
       return;
     }
     setRunning(true);
-    await new Promise((r) => setTimeout(r, 1600)); // deterministic compute + tx beat
-    const result = onRunEpoch();
-    setVerdict(result);
+    await new Promise((r) => setTimeout(r, 1600));
+    setVerdict(onRunEpoch());
     setRunning(false);
   };
 
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <p className="text-[12px] leading-relaxed text-ink-muted">
-        One epoch = the deterministic survival verdict. Negative-margin agents are swept,
-        revoked and deleted from ENSv2; the fittest survivor spawns a mutated child.
-      </p>
+    <div className="flex flex-col gap-3.5 p-4 md:flex-row md:items-center md:gap-4 md:p-5">
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] font-medium text-ink">Run the epoch verdict</p>
+        <p className="mt-0.5 text-[12px] text-ink-muted">
+          Deterministic prune/spawn decision from the ledger — hourly, no override.
+        </p>
+      </div>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="admin-key" className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted">
-            X-ADMIN-KEY
-          </label>
-          <input
-            id="admin-key"
-            type="password"
-            value={adminKey}
-            onChange={(e) => setAdminKey(e.target.value)}
-            autoComplete="off"
-            placeholder="demo: darwin-desk-2026"
-            className="h-9 w-56 rounded-md border border-edge bg-base px-3 font-mono text-[12px] text-ink placeholder:text-ink-muted/60"
-          />
-        </div>
-        <CtaButton onClick={run} disabled={running} aria-busy={running}>
-          {running ? "Computing verdict…" : "Run evolution epoch"}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <input
+          id="admin-key"
+          type="password"
+          value={adminKey}
+          onChange={(e) => setAdminKey(e.target.value)}
+          autoComplete="off"
+          placeholder="X-ADMIN-KEY"
+          aria-label="Admin key"
+          className="h-9 w-44 rounded-md border border-edge bg-base px-3 font-mono text-[12px] text-ink placeholder:text-ink-muted/60"
+        />
+        <CtaButton size="sm" onClick={run} disabled={running} aria-busy={running}>
+          {running ? "Computing…" : "Run evolution epoch"}
         </CtaButton>
       </div>
 
       {error && (
-        <p role="alert" className="rounded-md border border-amber/40 bg-amber/10 px-3 py-2 font-mono text-[11px] text-amber">
+        <p role="alert" className="w-full rounded-md border border-amber/40 bg-amber/10 px-3 py-2 font-mono text-[11px] text-amber md:w-auto">
           {error}
         </p>
       )}
@@ -68,26 +65,24 @@ export function EvolutionControls({
       {verdict && (
         <div
           role="status"
-          className="rounded-md border border-edge bg-elevated/60 px-4 py-3.5 font-mono text-[11px] leading-relaxed"
+          className="w-full rounded-md border border-edge bg-elevated/60 px-3.5 py-2.5 font-mono text-[11px] leading-relaxed"
         >
-          <p className="uppercase tracking-[0.14em] text-ink-muted">Epoch verdict</p>
-          <ul className="mt-2 space-y-1.5">
-            {verdict.pruned && (
-              <li className="text-pruned">
-                <EnsName name={`${verdict.pruned}.darwindesk.eth`} strikethrough className="text-[12px]" /> pruned —
-                balance swept, Hook revoked, endpoint cleared
-              </li>
-            )}
-            {verdict.spawned && (
-              <li className="text-phosphor">
-                <EnsName name={`${verdict.spawned}.darwindesk.eth`} className="text-[12px]" /> spawned —
-                quote price −5%, generation +1
-              </li>
-            )}
-            {!verdict.pruned && !verdict.spawned && (
-              <li className="text-ink-muted">No agent below floor — fleet survives intact</li>
-            )}
-          </ul>
+          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-muted">
+            Epoch verdict ·{" "}
+          </span>
+          {verdict.pruned && (
+            <span className="text-pruned">
+              <EnsName name={`${verdict.pruned}.darwindesk.eth`} strikethrough className="text-[11px]" /> pruned{" "}
+            </span>
+          )}
+          {verdict.spawned && (
+            <span className="text-phosphor">
+              <EnsName name={`${verdict.spawned}.darwindesk.eth`} className="text-[11px]" /> spawned{" "}
+            </span>
+          )}
+          {!verdict.pruned && !verdict.spawned && (
+            <span className="text-ink-muted">fleet survives intact</span>
+          )}
         </div>
       )}
     </div>
