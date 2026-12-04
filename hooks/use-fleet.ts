@@ -175,7 +175,12 @@ export function useFleet(): FleetStore {
 
     const activeCount = agents.filter((a) => a.status === "ACTIVE").length - (pruned ? 1 : 0);
     if (pruned && best && best.netPnlMicroUsd > 0n && activeCount < MAX_FLEET_SIZE) {
-      spawned = `${best.agent.agentId.split("-")[0]}-0${agents.length + 1}`;
+      const prefix = best.agent.agentId.split("-")[0];
+      const nextNum = agents
+        .filter((a) => a.agentId.startsWith(`${prefix}-`))
+        .map((a) => Number(a.agentId.split("-")[1]) || 0)
+        .reduce((m, n) => Math.max(m, n), 0) + 1;
+      spawned = `${prefix}-0${nextNum}`;
       newEvents.push({
         v: 1,
         seq: seqBase + 1,
