@@ -67,7 +67,7 @@ export function PnlLedger({
             onClick={() => setFilter(f.key)}
             aria-pressed={filter === f.key}
             className={cn(
-              "rounded-md px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors duration-100",
+              "rounded-md px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors duration-100 max-md:h-10",
               filter === f.key
                 ? "bg-elevated text-phosphor"
                 : "text-ink-muted hover:bg-elevated hover:text-ink",

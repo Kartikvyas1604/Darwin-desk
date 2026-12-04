@@ -1,6 +1,6 @@
 "use client";
 
-import { CountUp } from "@/components/motion/count-up";
+import { FlashValue } from "@/components/ui/flash-value";
 import { CopyButton } from "@/components/ui/copy-button";
 import { formatUsdcAbsolute } from "@/lib/format";
 import type { FleetSnapshot } from "@/lib/fleet";
@@ -36,14 +36,12 @@ export function KpiBar({
         <dt className="font-mono text-[10px] uppercase tracking-[0.13em] text-ink-muted">
           Fleet net P&L · thru ep {epoch}
         </dt>
-        <dd className="mt-1.5 text-lg font-semibold">
-          <CountUp
-            key={snapshot.totals.netPnlMicroUsd.toString()}
-            value={netPnl}
-            format={usd4}
-            duration={0.6}
-            className={netPnl >= 0 ? "text-phosphor" : "text-pruned"}
-          />
+        <dd
+          className={`mt-1.5 text-lg font-semibold ${
+            netPnl >= 0 ? "text-phosphor" : "text-pruned"
+          }`}
+        >
+          <FlashValue value={netPnl} render={(v) => usd4(v)} />
         </dd>
       </div>
 

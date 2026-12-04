@@ -30,7 +30,7 @@ export function FleetGrid({ snapshots }: { snapshots: AgentSnapshot[] }) {
             onClick={() => setFilter(f)}
             aria-pressed={filter === f}
             className={cn(
-              "rounded-md px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors duration-100",
+              "rounded-md px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors duration-100 max-md:h-10",
               filter === f ? "bg-surface text-phosphor" : "text-ink-muted hover:bg-surface hover:text-ink",
             )}
           >
