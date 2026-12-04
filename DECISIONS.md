@@ -22,3 +22,8 @@ Log of implementation decisions (spec rule §1.2 — record, don't stall).
 - **2026-12-04 — Verdict math kept honest.** scout-03's generated net P&L sits below the
   −$0.50 survival floor so the prune condition (`netPnl < floor`) is literally true in demo;
   the epoch simulator computes its verdict from the stream rather than quoting hardcoded copy.
+- **2026-12-04 — Hero 3D model parked, not deleted.** After two rounds of user feedback the
+  FleetConstellation was removed from the homepage (`components/three/fleet-constellation*.tsx`
+  remain in the tree, unreferenced, so the scene can be re-enabled by re-adding one import).
+  The hero relies on grid/scanline/glow backdrops; the DNA motif lives on `/evolution` via
+  `GenerationalHelix`.

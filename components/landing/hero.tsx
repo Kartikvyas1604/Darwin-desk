@@ -1,7 +1,6 @@
 import { ArrowDown, MoveRight } from "lucide-react";
 import { CtaLink } from "@/components/ui/cta";
 import { Badge } from "@/components/ui/badge";
-import { FleetConstellationLazy } from "@/components/three/fleet-constellation-lazy";
 import { HeroKpis } from "@/components/landing/hero-kpis";
 import { computeFleetSnapshot, generateLedger } from "@/lib/fleet";
 
@@ -16,15 +15,12 @@ export function Hero() {
       <div className="grid-texture pointer-events-none absolute inset-0" aria-hidden />
       <div className="scanline pointer-events-none absolute inset-0" aria-hidden />
       <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_70%_40%,color-mix(in_oklab,var(--phosphor)_7%,transparent),transparent_70%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_45%_at_68%_38%,color-mix(in_oklab,var(--phosphor)_9%,transparent),transparent_70%)]"
         aria-hidden
       />
 
-      {/* 3D constellation — soft radial mask dissolves the canvas edges */}
-      <FleetConstellationLazy className="pointer-events-none absolute inset-y-0 right-0 -z-0 hidden h-full w-[46%] [mask-image:radial-gradient(ellipse_78%_78%_at_50%_50%,black_62%,transparent_97%)] [-webkit-mask-image:radial-gradient(ellipse_78%_78%_at_50%_50%,black_62%,transparent_97%)] lg:block xl:w-[54%]" />
-
       <div className="relative mx-auto flex min-h-[calc(100svh-3.5rem)] w-full max-w-7xl flex-col justify-center px-4 py-16 md:px-6 lg:px-8">
-        <div className="max-w-2xl">
+        <div className="max-w-2xl xl:max-w-3xl">
           <p className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-phosphor">
             <span className="pulse-dot size-1.5 rounded-full bg-phosphor text-phosphor" aria-hidden />
             Live fleet · Epoch {snapshot.epoch} · ETHGlobal Agentic Markets
