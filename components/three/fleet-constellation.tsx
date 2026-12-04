@@ -8,8 +8,12 @@ import { Line, Sparkles } from "@react-three/drei";
 /**
  * FleetConstellation — the hero 3D scene.
  *
- * The darwindesk.eth core with active agent nodes orbiting it, a pruned agent
- * sinking below the plane, and a freshly spawned child trailing its parent.
+ * One cohesive cluster: the darwindesk.eth core with all agent nodes on a
+ * single orbit plus a faint tilted inner ring for depth, and a pruned agent
+ * sinking below the plane. Everything is sized to fit the narrow right-side
+ * canvas with margin — no clipped arcs, no sliced halves. A radial CSS mask
+ * dissolves the canvas edges softly.
+ *
  * Free/open components only (three + R3F + drei). Pointer parallax is
  * window-level (canvas stays pointer-events: none). All motion stops for
  * prefers-reduced-motion.
@@ -29,10 +33,10 @@ type NodeSpec = {
 };
 
 const ACTIVE_NODES: NodeSpec[] = [
-  { angle: 0.0, radius: 2.7, y: 0.15, color: PHOSPHOR, size: 0.16, pulse: false }, // guard-01
-  { angle: 1.35, radius: 3.05, y: -0.1, color: PHOSPHOR, size: 0.14, pulse: false }, // maker-02
-  { angle: 2.6, radius: 2.45, y: 0.28, color: PHOSPHOR, size: 0.12, pulse: true }, // scout-03
-  { angle: 4.1, radius: 3.35, y: 0.05, color: PHOSPHOR, size: 0.13, pulse: true }, // guard-04 (gen 2)
+  { angle: 0.0, radius: 2.3, y: 0.12, color: PHOSPHOR, size: 0.16, pulse: false }, // guard-01
+  { angle: 1.35, radius: 2.48, y: -0.08, color: PHOSPHOR, size: 0.14, pulse: false }, // maker-02
+  { angle: 2.6, radius: 2.12, y: 0.25, color: PHOSPHOR, size: 0.12, pulse: true }, // scout-03
+  { angle: 4.1, radius: 2.4, y: 0.02, color: PHOSPHOR, size: 0.13, pulse: true }, // guard-04 (gen 2)
 ];
 
 function usePointerParallax(strength: number) {
@@ -63,15 +67,15 @@ function CoreNode({ motionOk }: { motionOk: boolean }) {
   return (
     <group>
       <mesh ref={halo}>
-        <sphereGeometry args={[0.62, 32, 32]} />
+        <sphereGeometry args={[0.58, 32, 32]} />
         <meshBasicMaterial color={PHOSPHOR} transparent opacity={0.05} depthWrite={false} />
       </mesh>
       <mesh>
-        <sphereGeometry args={[0.3, 32, 32]} />
+        <sphereGeometry args={[0.28, 32, 32]} />
         <meshBasicMaterial color={PHOSPHOR} />
       </mesh>
       <mesh ref={shell}>
-        <icosahedronGeometry args={[0.52, 1]} />
+        <icosahedronGeometry args={[0.48, 1]} />
         <meshBasicMaterial color={PHOSPHOR} wireframe transparent opacity={0.28} />
       </mesh>
     </group>
@@ -95,7 +99,6 @@ function AgentNode({ spec, motionOk }: { spec: NodeSpec; motionOk: boolean }) {
       (ring.current.material as THREE.MeshBasicMaterial).opacity = 0.5 * (1 - phase);
     }
   });
-  const ringColor = spec.color;
   return (
     <group ref={group} position={[Math.cos(spec.angle) * spec.radius, spec.y, Math.sin(spec.angle) * spec.radius]}>
       <mesh>
@@ -105,7 +108,7 @@ function AgentNode({ spec, motionOk }: { spec: NodeSpec; motionOk: boolean }) {
       <mesh ref={ring}>
         <ringGeometry args={[spec.size * 1.5, spec.size * 1.75, 32]} />
         <meshBasicMaterial
-          color={ringColor}
+          color={spec.color}
           transparent
           opacity={spec.pulse ? 0.5 : 0.18}
           side={THREE.DoubleSide}
@@ -127,7 +130,7 @@ function PrunedNode({ motionOk }: { motionOk: boolean }) {
     const t = clock.elapsedTime;
     // Slow sink + drift, endlessly fading at the bottom of the fall.
     const phase = ((t * 0.05) % 1 + 1) % 1;
-    const y = -1.15 - phase * 0.7;
+    const y = -0.95 - phase * 0.55;
     group.current.position.y = y;
     const fade = Math.max(0.12, 0.5 * (1 - phase));
     group.current.scale.setScalar(0.8 + phase * 0.4);
@@ -137,7 +140,7 @@ function PrunedNode({ motionOk }: { motionOk: boolean }) {
     (torus.material as THREE.MeshBasicMaterial).opacity = fade * 0.6;
   });
   return (
-    <group ref={group} position={[2.4, -1.15, 1.4]}>
+    <group ref={group} position={[1.6, -0.95, 1.05]}>
       <mesh>
         <sphereGeometry args={[0.09, 16, 16]} />
         <meshBasicMaterial color={PRUNED} transparent opacity={0.4} />
@@ -150,47 +153,25 @@ function PrunedNode({ motionOk }: { motionOk: boolean }) {
   );
 }
 
-function Spine({ motionOk }: { motionOk: boolean }) {
-  // Central helix hint — two intertwined strands (evolution motif).
-  const group = useRef<THREE.Group>(null);
-  const strands = useMemo(() => {
-    const a: THREE.Vector3[] = [];
-    const b: THREE.Vector3[] = [];
-    for (let i = 0; i <= 80; i++) {
-      const t = i / 80;
-      const y = -2.4 + t * 4.8;
-      const phase = t * Math.PI * 5;
-      a.push(new THREE.Vector3(Math.cos(phase) * 0.34, y, Math.sin(phase) * 0.34));
-      b.push(new THREE.Vector3(Math.cos(phase + Math.PI) * 0.34, y, Math.sin(phase + Math.PI) * 0.34));
-    }
-    return { a, b };
-  }, []);
-  useFrame(({ clock }) => {
-    if (motionOk && group.current) group.current.rotation.y = clock.elapsedTime * 0.1;
-  });
-  return (
-    <group ref={group}>
-      <Line points={strands.a} color={PHOSPHOR} opacity={0.22} transparent />
-      <Line points={strands.b} color={INK} opacity={0.14} transparent />
-    </group>
-  );
-}
-
-function OrbitPath() {
+function OrbitPath({ radius, tilt, opacity }: { radius: number; tilt?: number; opacity: number }) {
   const points = useMemo(() => {
     const pts: THREE.Vector3[] = [];
     for (let i = 0; i <= 128; i++) {
       const a = (i / 128) * Math.PI * 2;
-      pts.push(new THREE.Vector3(Math.cos(a) * 2.9, 0.06, Math.sin(a) * 2.9));
+      pts.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
     }
     return pts;
-  }, []);
-  return <Line points={points} color={INK} opacity={0.09} transparent />;
+  }, [radius]);
+  return (
+    <group rotation={tilt ? [tilt, 0, 0] : undefined}>
+      <Line points={points} color={INK} opacity={opacity} transparent />
+    </group>
+  );
 }
 
 function SceneRig({ children, motionOk }: { children: React.ReactNode; motionOk: boolean }) {
   const group = useRef<THREE.Group>(null);
-  const { target, strength } = usePointerParallax(0.12);
+  const { target, strength } = usePointerParallax(0.09);
   useFrame((_, delta) => {
     if (!motionOk || !group.current) return;
     group.current.rotation.y += delta * 0.05;
@@ -218,11 +199,13 @@ function SceneContent() {
     <>
       <ambientLight intensity={0.4} />
       <pointLight position={[4, 4, 4]} intensity={0.6} color={PHOSPHOR} />
-      <Sparkles count={90} scale={[9, 6, 9]} size={1.6} speed={motionOk ? 0.25 : 0} opacity={0.35} color={INK} />
-      <Sparkles count={40} scale={[7, 4, 7]} size={2.6} speed={motionOk ? 0.4 : 0} opacity={0.3} color={PHOSPHOR} />
+      <Sparkles count={80} scale={[6, 4.4, 6]} size={1.6} speed={motionOk ? 0.25 : 0} opacity={0.35} color={INK} />
+      <Sparkles count={36} scale={[4.6, 3.2, 4.6]} size={2.6} speed={motionOk ? 0.4 : 0} opacity={0.3} color={PHOSPHOR} />
       <SceneRig motionOk={motionOk}>
-        <Spine motionOk={motionOk} />
-        <OrbitPath />
+        {/* Main orbit — all agents on one plane around the core */}
+        <OrbitPath radius={2.32} opacity={0.1} />
+        {/* Faint tilted inner ring for depth — concentric, keeps one object reading */}
+        <OrbitPath radius={1.55} tilt={0.5} opacity={0.055} />
         <CoreNode motionOk={motionOk} />
         {ACTIVE_NODES.map((spec, i) => (
           <AgentNode key={i} spec={spec} motionOk={motionOk} />
@@ -237,7 +220,7 @@ export default function FleetConstellation({ className }: { className?: string }
   return (
     <div className={className} aria-hidden="true">
       <Canvas
-        camera={{ position: [0, 1.9, 7.4], fov: 40 }}
+        camera={{ position: [0, 1.7, 8.8], fov: 38 }}
         dpr={[1, 1.75]}
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         style={{ background: "transparent" }}

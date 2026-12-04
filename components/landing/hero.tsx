@@ -20,13 +20,8 @@ export function Hero() {
         aria-hidden
       />
 
-      {/* 3D constellation */}
-      <FleetConstellationLazy className="pointer-events-none absolute inset-y-0 right-0 -z-0 hidden h-full w-[46%] lg:block xl:w-[54%]" />
-      {/* Scrim — guarantees copy contrast where it meets the canvas */}
-      <div
-        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[46%] bg-[linear-gradient(to_right,var(--bg-base)_0%,transparent_38%)] lg:block xl:w-[54%]"
-        aria-hidden
-      />
+      {/* 3D constellation — soft radial mask dissolves the canvas edges */}
+      <FleetConstellationLazy className="pointer-events-none absolute inset-y-0 right-0 -z-0 hidden h-full w-[46%] [mask-image:radial-gradient(ellipse_78%_78%_at_50%_50%,black_62%,transparent_97%)] [-webkit-mask-image:radial-gradient(ellipse_78%_78%_at_50%_50%,black_62%,transparent_97%)] lg:block xl:w-[54%]" />
 
       <div className="relative mx-auto flex min-h-[calc(100svh-3.5rem)] w-full max-w-7xl flex-col justify-center px-4 py-16 md:px-6 lg:px-8">
         <div className="max-w-2xl">
