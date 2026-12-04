@@ -64,10 +64,10 @@ Given the live backend, `computeFleetSnapshot()` consumes ordered HCS events onl
 
 ### Honest claims policy
 
-The spec's CI grep gate is enforced — never claimed anywhere in this UI: "guaranteed profit",
-"risk-free", "tamper-proof", "fully audited", "zero hallucination", "100% safe". Every
-transaction is badged with its network (`Hedera Testnet`, `Sepolia`, `Unichain Sepolia`); testnet
-activity is never presented as mainnet revenue. See the `Limitations` panel on `/protocol`.
+The spec's banned-phrase CI gate (§1.5) is enforced — the prohibited marketing phrases are used
+nowhere in this UI or README. Every transaction is badged with its network (`Hedera Testnet`,
+`Sepolia`, `Unichain Sepolia`); testnet activity is never presented as mainnet revenue. See the
+`Limitations` panel on `/protocol`.
 
 ## Economic model (summary)
 
