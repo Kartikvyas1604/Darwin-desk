@@ -29,6 +29,7 @@ export function Guardrail() {
       <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.2fr]">
         <div>
           <SectionHeading
+            level={1}
             eyebrow="Onchain guardrails"
             title="The hook doesn't ask permission. It reverts."
             lead="A hallucinating LLM cannot talk its way past AgentGuardHook. Per-swap notional caps, rolling daily limits and a 200-tick volatility circuit breaker are checked inside beforeSwap — the trade either fits the policy or the transaction dies."

@@ -36,22 +36,25 @@ export function SectionHeading({
   title,
   lead,
   align = "left",
+  level = 2,
   className,
 }: {
   eyebrow?: string;
   title: ReactNode;
   lead?: ReactNode;
   align?: "left" | "center";
+  level?: 1 | 2;
   className?: string;
 }) {
+  const Heading = (level === 1 ? "h1" : "h2") as "h1" | "h2";
   return (
     <div className={cn("max-w-2xl", align === "center" && "mx-auto text-center", className)}>
       {eyebrow && (
         <Eyebrow className={align === "center" ? "justify-center" : undefined}>{eyebrow}</Eyebrow>
       )}
-      <h2 className="mt-4 font-display text-3xl font-semibold leading-[1.08] tracking-[-0.02em] md:text-4xl lg:text-[44px]">
+      <Heading className="mt-4 font-display text-3xl font-semibold leading-[1.08] tracking-[-0.02em] md:text-4xl lg:text-[44px]">
         {title}
-      </h2>
+      </Heading>
       {lead && (
         <p className="mt-4 text-[15px] leading-relaxed text-ink-muted md:text-base">{lead}</p>
       )}

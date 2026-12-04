@@ -37,6 +37,7 @@ export function Pillars() {
   return (
     <Section className="border-t border-edge">
       <SectionHeading
+        level={1}
         eyebrow="Three chains, one organism"
         title="Payments on Hedera. Identity on ENS. Enforcement on Uniswap."
         lead="Each chain does what it is best at. Together they turn an LLM wrapper into an accountable economic actor."

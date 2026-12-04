@@ -58,7 +58,13 @@ export function HcsFeed({
         <span className="font-mono text-[10px] text-ink-muted">≤900 B · signed</span>
       </div>
 
-      <ul ref={scroller} className="min-h-0 flex-1 divide-y divide-edge overflow-y-auto">
+      <ul
+        ref={scroller}
+        role="log"
+        aria-live="polite"
+        aria-label="Hedera consensus audit feed"
+        className="min-h-0 flex-1 divide-y divide-edge overflow-y-auto"
+      >
         {events.slice(0, 24).map((e, i) => (
           <li
             key={`${e.seq}-${e.ts}-${e.txRef}`}

@@ -27,6 +27,7 @@ export function Pains() {
   return (
     <Section className="border-t border-edge">
       <SectionHeading
+        level={1}
         eyebrow="The problem"
         title="Autonomous agents are cost centers today."
         lead="Every demo at this hackathon will show an agent that talks. Almost none will show one that survives an audit of its own economics. Three failure modes kill agent fleets:"

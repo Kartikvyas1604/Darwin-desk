@@ -42,6 +42,7 @@ export function EvolutionLoop() {
   return (
     <Section className="border-t border-edge">
       <SectionHeading
+        level={1}
         eyebrow="The evolution loop"
         title="Natural selection, run as a cron job."
         lead="An epoch is one hour. The engine reads the HCS ledger, computes margins in integer micro-USDC, and lets the numbers decide who lives."

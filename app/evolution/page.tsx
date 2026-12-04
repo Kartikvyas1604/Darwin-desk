@@ -69,6 +69,7 @@ export default function EvolutionPage() {
         <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_1fr]">
           <div>
             <SectionHeading
+              level={1}
               eyebrow="The evolution engine"
               title="One hour per epoch. Zero sentiment."
               lead="Every epoch, the controller replays the HCS topic, recomputes each agent's margin in integer micro-USDC, and applies two rules: prune whoever is underwater, spawn a mutated child of whoever is winning. No admin override exists for the verdict itself."

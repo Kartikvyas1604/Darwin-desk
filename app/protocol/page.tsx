@@ -100,6 +100,7 @@ export default function ProtocolPage() {
     <>
       <Section className="pt-12 md:pt-16">
         <SectionHeading
+          level={1}
           eyebrow="Protocol architecture"
           title="Three chains, seven hops, one ledger."
           lead="Every hop below is a real system boundary with its own failure mode — and each one is independently verifiable from an explorer."
