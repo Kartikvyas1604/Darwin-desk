@@ -1,0 +1,24 @@
+# DECISIONS
+
+Log of implementation decisions (spec rule §1.2 — record, don't stall).
+
+- **2026-12-04 — Web app on Next.js 16 App Router instead of Vite SPA.** The repo was
+  initialized as Next.js 16 + Tailwind 4 by the harness; server components render the
+  ledger snapshot deterministically (hydration-safe SSG), while client islands cover the
+  dashboard, simulators and 3D. Spec's `apps/web` layout maps 1:1 to `app/` + `components/`.
+- **2026-12-04 — Money displayed at 4dp on KPI bars, 2dp elsewhere.** Spec §7.3 explicitly
+  requests `$0.0000` on the top KPI bar; the number-formatting spec default (2dp) applies
+  everywhere else. `formatUsdc(micros, { dp })` supports both.
+- **2026-12-04 — Deterministic seeded demo data.** The backend does not exist yet; the UI runs
+  on a seeded (`mulberry32`, fixed seed) event stream shaped exactly like `HcsLedgerEvent`.
+  Hydration-safe: first client render equals SSR output; live ticks start after mount.
+- **2026-12-04 — Relative times replaced by absolute UTC in ledger rows.** Relative "x ago"
+  labels are hydration-prone and less audit-like; HCS ledger rows show `HH:MM:SS UTC`.
+- **2026-12-04 — Simulators read the same seeded stream.** The epoch simulator and landing
+  verdict blockquote derive their numbers from `computeFleetSnapshot(generateLedger())` so
+  every number on the site agrees with every other number.
+- **2026-12-04 — 3D scenes use raw three.js + R3F + drei primitives only.** No paid assets,
+  no GLB downloads, no runtime font fetches (labels rendered as DOM, not 3D text). All MIT.
+- **2026-12-04 — Verdict math kept honest.** scout-03's generated net P&L sits below the
+  −$0.50 survival floor so the prune condition (`netPnl < floor`) is literally true in demo;
+  the epoch simulator computes its verdict from the stream rather than quoting hardcoded copy.

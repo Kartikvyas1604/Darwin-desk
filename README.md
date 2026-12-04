@@ -1,36 +1,90 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DarwinDesk — `*.darwindesk.eth`
 
-## Getting Started
+**Survival of the profitable.** DarwinDesk is an evolutionary fleet of self-funding DeFi agents
+on **Hedera x402**, **ENSv2** and **Uniswap v4**: each agent owns its own Hedera account, earns
+real counterparty revenue by selling risk quotes over HTTP 402, pays for its own LLM inference,
+logs every cent of P&L and reasoning to an immutable **HCS ledger** — and is **pruned from the
+ENSv2 namespace** when its net P&L falls below the survival floor. Profitable survivors spawn
+mutated child subnames. Natural selection, run as a cron job.
 
-First, run the development server:
+> This repository currently contains the **product web UI** (this app). The agent runner,
+> x402 settlement service and Foundry contracts described in `agent/AGENTs.md` are separate
+> workstreams; the dashboard is wired to spec-shaped deterministic demo data so it can be
+> pointed at the live `/api/fleet` + HCS mirror stream without UI changes.
+
+## The web app
+
+| Route | What it is |
+|---|---|
+| `/` | Landing — 3D fleet constellation hero, KPI strip, evolution loop, guardrail proof |
+| `/floor` | **Evolutionary Trading Floor** — the 4-panel dashboard: KPI bar, ENSv2 fleet tree, live P&L ledger, HCS audit feed, guardrail verdicts, epoch trigger |
+| `/agents` | Fleet directory — every agent card with live P&L, margin, generation |
+| `/agents/[agentId]` | Agent dossier — ENSIP-25/26/31 records, lifecycle state machine, decision trace, x402 hire |
+| `/evolution` | Evolution engine — lifecycle rules, formulas, interactive epoch simulator, generational DNA helix |
+| `/protocol` | Architecture — 7-hop data flow, AgentGuardHook deep-dive, named invariants I1–I6, threat model |
+
+### Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # production build (Turbopack)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Next.js 16 (App Router, Turbopack) + React 19** — server components everywhere; client
+  islands only where interactivity demands (dashboard, simulators, 3D).
+- **Tailwind CSS 4** — CSS-first `@theme` tokens defined in `app/globals.css` (see `brand.md`).
+- **three.js + @react-three/fiber + drei** — `FleetConstellation` (hero) and
+  `GenerationalHelix` (evolution). Both load via `next/dynamic({ ssr: false })`, degrade to a
+  static fallback when WebGL is unavailable, and freeze for `prefers-reduced-motion`.
+- **GSAP (ScrollTrigger)** — scroll reveals and count-ups; **Lenis** — smooth scrolling wired
+  into the GSAP ticker. Both disabled entirely under reduced motion.
+- **lucide-react** — the single icon set.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Money is bigint micro-USDC
 
-## Learn More
+Every P&L figure is computed in **integer micro-USDC** (`1_000_000n = $1.00`) with no floats
+(spec determinism rule). `lib/format.ts` renders per the number-formatting spec: signed P&L,
+`tabular-nums` everywhere, `$0.0000` (4 dp) on the KPI bar, `<$0.01` tiny markers, K/M
+abbreviations in compact contexts, and never `-0.00` or scientific notation.
 
-To learn more about Next.js, take a look at the following resources:
+### Determinism
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`generateLedger()` is seeded (`mulberry32`, fixed seed) so the same event stream produces the
+same fleet snapshot and state hash on server and client — verified:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+demoStateHash(generateLedger()) === demoStateHash(generateLedger())  // ✓ byte-identical
+```
 
-## Deploy on Vercel
+Given the live backend, `computeFleetSnapshot()` consumes ordered HCS events only; the
+`replay:hcs` CLI cross-checks the same hash against the mirror node.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Honest claims policy
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The spec's CI grep gate is enforced — never claimed anywhere in this UI: "guaranteed profit",
+"risk-free", "tamper-proof", "fully audited", "zero hallucination", "100% safe". Every
+transaction is badged with its network (`Hedera Testnet`, `Sepolia`, `Unichain Sepolia`); testnet
+activity is never presented as mainnet revenue. See the `Limitations` panel on `/protocol`.
+
+## Economic model (summary)
+
+- `netPnl(a, E) = grossRevenue(a, E) − totalCost(a, E)` — integer micro-USDC.
+- `marginBps(a, E) = netPnl · 10,000 ÷ grossRevenue` (zero revenue ⇒ −10,000 bps).
+- **Prune:** `netPnl < survivalFloor (−$0.50)` ∨ zero revenue after ≥3 billing cycles.
+- **Spawn:** if any agent pruned ∧ `netPnl(best) > 0` ∧ fleet < 5 → child with `price × 0.95`,
+  cap inherited, generation +1.
+- **Guardrail (onchain):** `AgentGuardHook.beforeSwap` reverts on untrusted routers, pruned
+  agents, per-swap caps ($50), rolling daily limits ($200), and >200-tick volatility within 300s.
+
+Full spec: `agent/AGENTs.md` (kept private, gitignored).
+
+## Limitations
+
+- Demo data is deterministic simulation — not live mainnet P&L. Replace `lib/fleet.ts` with the
+  HCS mirror stream to go live.
+- Single controller key for the 72-hour build; production path is threshold signing / TEE.
+- The Uniswap v4 hook is novel unaudited code exercising new v4 mechanics.
+- Agents can lose their operating float — the system fails closed, it does not promise safety.
