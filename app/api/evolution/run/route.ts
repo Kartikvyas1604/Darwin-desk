@@ -4,9 +4,9 @@ import { runEpoch } from "@/lib/server/store";
 
 /**
  * Evolution epoch trigger (spec FR-08). Requires the X-ADMIN-KEY header to
- * match ADMIN_API_KEY. The server computes the deterministic verdict and
- * applies it — prune sweeps, spawn mints — then returns the new state hash
- * and revalidates the cached pages that read the store.
+ * match ADMIN_API_KEY. The server computes the deterministic verdict over the
+ * real event store, applies it, and revalidates the cached pages that read
+ * the store.
  */
 export async function POST(req: Request) {
   const adminKey =
@@ -30,3 +30,4 @@ export async function POST(req: Request) {
   revalidatePath("/", "layout");
   return NextResponse.json(result, { headers: { "cache-control": "no-store" } });
 }
+

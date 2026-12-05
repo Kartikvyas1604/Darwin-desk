@@ -1,14 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowUpRight } from "lucide-react";
-import { StatusBadge } from "@/components/ui/badge";
-import { CtaButton, CtaLink } from "@/components/ui/cta";
-import { EnsName, PnlValue } from "@/components/ui/ledger";
-import { STRATEGY_META } from "@/lib/fleet-meta";
+import { EnsName } from "@/components/ui/ledger";
 import { cn } from "@/lib/cn";
-import { formatUsdcAbsolute } from "@/lib/format";
-import type { AgentSnapshotDTO, FleetDTO } from "@/hooks/use-fleet";
+import type { FleetDTO } from "@/hooks/use-fleet";
+import { SelectedSummary } from "@/components/dashboard/agent-summary";
+
 /**
  * ENSv2 fleet tree — the identity panel. Clean rows + a compact summary for
  * the selected agent; full ENSIP-25/26/31 records live on the dossier page.
@@ -17,12 +13,10 @@ export function FleetTree({
   fleet,
   selectedId,
   onSelect,
-  onHire,
 }: {
   fleet: FleetDTO;
   selectedId: string;
   onSelect: (id: string) => void;
-  onHire?: (id: string) => void;
 }) {
   const selected = fleet.agents.find((s) => s.agent.agentId === selectedId);
 
@@ -76,80 +70,8 @@ export function FleetTree({
         })}
       </ul>
 
-      {/* Selected agent — compact summary */}
-      {selected && (
-        <SelectedSummary snapshot={selected} onHire={onHire} />
-      )}
-    </div>
-  );
-}
-
-function SelectedSummary({
-  snapshot,
-  onHire,
-}: {
-  snapshot: AgentSnapshotDTO;
-  onHire?: (id: string) => void;
-}) {
-  const [hireState, setHireState] = useState<"idle" | "pricing" | "paid">("idle");
-  const { agent } = snapshot;
-  const pruned = agent.status === "PRUNED";
-  const priceUsd = Number(BigInt(agent.x402QuotePriceMicroUsd)) / 1_000_000;
-
-  const hire = () => {
-    if (pruned || hireState !== "idle") return;
-    setHireState("pricing");
-    onHire?.(agent.agentId);
-    setTimeout(() => setHireState("paid"), 1400);
-  };
-
-  return (
-    <div className="border-t border-edge bg-elevated/50 px-4 py-4">
-      <div className="flex items-center justify-between gap-3">
-        <StatusBadge status={agent.status} pulse />
-        <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink-muted">
-          {STRATEGY_META[agent.strategyType].label}
-        </span>
-      </div>
-
-      <div className="mt-3.5 grid grid-cols-2 gap-3">
-        <div>
-          <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink-muted">net P&L</p>
-          <PnlValue micros={BigInt(snapshot.netPnlMicroUsd)} className="mt-1 block text-[15px] font-semibold" />
-        </div>
-        <div>
-          <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink-muted">x402 price</p>
-          <p className="mt-1 font-mono text-[15px] font-semibold text-ink tabular-nums">
-            ${priceUsd.toFixed(4)}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        {pruned ? (
-          <p className="w-full rounded-md border border-pruned/30 bg-pruned/10 px-3 py-2 font-mono text-[10px] text-pruned">
-            Revoked — uncontactable, permanently
-          </p>
-        ) : hireState === "paid" ? (
-          <p className="w-full rounded-md border border-phosphor/30 bg-phosphor-dim/50 px-3 py-2 font-mono text-[10px] text-phosphor">
-            Quote settled → revenue in HCS
-          </p>
-        ) : (
-          <CtaButton size="sm" onClick={hire} aria-busy={hireState === "pricing"} disabled={hireState === "pricing"}>
-            {hireState === "pricing" ? "Requesting…" : "Hire via x402"}
-          </CtaButton>
-        )}
-        <CtaLink href={`/agents/${agent.agentId}`} variant="outline" size="sm" className="ml-auto">
-          Dossier
-          <ArrowUpRight className="size-3.5" aria-hidden />
-        </CtaLink>
-      </div>
-      <p className="mt-2.5 text-[10px] text-ink-muted">
-        ENSIP-25/26/31 records resolve on the dossier.
-      </p>
-      <p className="mt-1 font-mono text-[9px] text-ink-muted">
-        {agent.hederaAccountId} · cap {formatUsdcAbsolute(BigInt(agent.maxSwapMicroUsd), "compact")}
-      </p>
+      {/* Selected agent — compact summary with the real x402 quote flow */}
+      {selected && <SelectedSummary snapshot={selected} />}
     </div>
   );
 }

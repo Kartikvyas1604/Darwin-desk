@@ -61,6 +61,7 @@ export interface StoreEvent extends HcsLedgerEvent {
 
 /** Presentation extras that ride along with core agents. */
 export interface StoreAgent extends CoreAgent {
+  spawnedEpoch: number;
   prunedEpoch?: number;
   parent: string;
 }

@@ -6,6 +6,8 @@ export interface EpochRunResponse {
   pruned: string | null;
   spawned: string | null;
   stateHash: string;
+  zeroRevenuePrunes: string[];
+  floorPrunes: string[];
 }
 
 export interface EpochRunError {

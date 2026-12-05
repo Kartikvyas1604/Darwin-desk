@@ -9,7 +9,7 @@ import { KpiBar } from "@/components/dashboard/kpi-bar";
 import { FleetTree } from "@/components/dashboard/fleet-tree";
 import { PnlLedger } from "@/components/dashboard/pnl-ledger";
 import { HcsFeed } from "@/components/dashboard/hcs-feed";
-import { GuardrailDemo } from "@/components/dashboard/guardrail-demo";
+import { OnchainGuardrail } from "@/components/dashboard/onchain-guardrail";
 import { EvolutionControls } from "@/components/dashboard/evolution-controls";
 import { useFleet, type FleetDTO } from "@/hooks/use-fleet";
 
@@ -23,8 +23,8 @@ type TabId = (typeof TABS)[number]["id"];
 
 /**
  * Evolutionary Trading Floor — calm layout: 4 KPIs, the fleet tree, one
- * tabbed activity panel, and a slim epoch strip. All data comes from
- * /api/fleet; the page ships loading, error and empty states.
+ * tabbed activity panel (real ledger, real HCS feed, real onchain hook
+ * status), and a slim epoch strip. All data comes from /api/fleet + /api/hook.
  */
 export function TradingFloor() {
   const fleet = useFleet();
@@ -32,7 +32,6 @@ export function TradingFloor() {
   const [tab, setTab] = useState<TabId>("ledger");
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
 
-  // Roving focus: ArrowLeft/ArrowRight moves between tabs.
   const onTabKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
@@ -148,16 +147,24 @@ function TradingFloorContent({
         </div>
       </header>
 
+      {!fleet.mirrorConfigured && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber/30 bg-amber/5 px-4 py-3">
+          <p className="text-[12px] leading-relaxed text-ink-muted">
+            <span className="font-mono text-amber">Live feed not connected.</span> The fleet
+            serves zero books — set{" "}
+            <code className="font-mono text-ink">HEDERA_MIRROR_URL</code> +{" "}
+            <code className="font-mono text-ink">HCS_TOPIC_ID</code> to stream real HCS events
+            into the engine.
+          </p>
+        </div>
+      )}
+
       <KpiBar fleet={fleet} decisionCount={decisionCount} />
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(300px,340px)_1fr]">
         {/* Fleet identity */}
         <Panel kicker="ENSv2" title="Fleet" bodyClassName="flex flex-col">
-          <FleetTree
-            fleet={fleet}
-            selectedId={selectedId}
-            onSelect={onSelect}
-          />
+          <FleetTree fleet={fleet} selectedId={selectedId} onSelect={onSelect} />
         </Panel>
 
         {/* One tabbed activity panel */}
@@ -204,7 +211,7 @@ function TradingFloorContent({
             hidden={tab !== "ledger"}
             className={cn("min-h-0 flex-1 flex-col", tab === "ledger" ? "flex" : "hidden")}
           >
-            <PnlLedger events={sortEvents(fleet)} className="h-full" />
+            <PnlLedger events={fleet.auditTrail} className="h-full" />
           </div>
           <div
             id="floor-tab-hcs"
@@ -213,16 +220,16 @@ function TradingFloorContent({
             hidden={tab !== "hcs"}
             className={cn("min-h-0 flex-1 flex-col", tab === "hcs" ? "flex" : "hidden")}
           >
-            <HcsFeed events={sortEvents(fleet)} topicId={fleet.topicId} className="h-full" />
+            <HcsFeed events={fleet.auditTrail} topicId={fleet.topicId ?? "not-configured"} className="h-full" />
           </div>
           <div
             id="floor-tab-guardrail"
             role="tabpanel"
-            aria-label="Guardrail policy simulator"
+            aria-label="Onchain guardrail status"
             hidden={tab !== "guardrail"}
-            className={cn("min-h-0 flex-1", tab === "guardrail" ? "flex flex-col" : "hidden")}
+            className={cn("min-h-0 flex-1 overflow-y-auto", tab === "guardrail" ? "flex flex-col" : "hidden")}
           >
-            <GuardrailDemo agents={fleet.agents} />
+            <OnchainGuardrail />
           </div>
         </Panel>
       </div>
@@ -233,9 +240,4 @@ function TradingFloorContent({
       </Panel>
     </div>
   );
-}
-
-function sortEvents(fleet: FleetDTO) {
-  // The API returns the audit trail; the UI only needs the freshest slice, newest first.
-  return fleet.auditTrail ?? [];
 }
