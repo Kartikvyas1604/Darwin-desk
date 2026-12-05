@@ -67,3 +67,11 @@ with a `+`/`−` sign (color-blind safe).
 - **Network badges** on every transaction: `HEDERA MAINNET` / `HEDERA TESTNET` / `SEPOLIA` / `UNICHAIN SEPOLIA`.
 - **Ledger rows** with sequence numbers (`HCS #4821`) and explorer links.
 - **State hash** displayed as truncated mono (`9f3a…c41d`) with "deterministic replay" framing.
+
+## Assets
+
+- `components/brand/logo.tsx` — the LogoMark (weaving double helix, two sine strands
+  phase +π, rungs at the computed bulge midpoints). Single source of truth in-product.
+- `app/icon.svg` — favicon (tile + halo gradient). `public/mark.svg` — bare mark.
+  `public/logo.svg` — full lockup for README and social embeds.
+- The OG image (`app/opengraph-image.tsx`) draws the same mark inline.
