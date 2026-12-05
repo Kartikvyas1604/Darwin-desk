@@ -10,8 +10,6 @@ export function generateStaticParams() {
     { agentId: "guard-01" },
     { agentId: "maker-02" },
     { agentId: "scout-03" },
-    { agentId: "guard-04" },
-    { agentId: "scout-04" },
   ];
 }
 

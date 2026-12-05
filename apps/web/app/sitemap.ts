@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const AGENTS = ["guard-01", "maker-02", "scout-03", "guard-04", "scout-04"];
+const AGENTS = ["guard-01", "maker-02", "scout-03"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://darwindesk.eth.limo";

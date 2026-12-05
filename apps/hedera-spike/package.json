@@ -1,5 +1,5 @@
 {
-  "name": "@darwin-desk/hedera-spike",
+  "name": "darwindesk-hedera-spike",
   "private": true,
   "type": "module",
   "version": "0.0.0",
