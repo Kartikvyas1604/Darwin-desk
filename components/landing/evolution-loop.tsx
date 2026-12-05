@@ -89,29 +89,44 @@ export function EvolutionLoop() {
             </span>
           </div>
           <blockquote className="px-5 py-6 font-mono text-[13px] leading-relaxed text-ink-muted">
-            <p>
-              <span className="text-pruned">{failing?.agent.agentId ?? "scout-03"}</span> netPnl{" "}
-              <span className="text-pruned">{formatUsdcSigned(BigInt(failing?.netPnlMicroUsd ?? -530_000n))}</span>
-              {zeroRevenue ? (
-                <>
-                  {" "}· zero revenue × 3 cycles → <span className="text-ink">PRUNE</span>
-                </>
-              ) : (
-                <>
-                  {" "}below floor{" "}
-                  <span className="text-ink">
-                    {formatUsdcSigned(BigInt(failing?.agent.survivalFloorMicroUsd ?? -500_000n))}
-                  </span>{" "}
-                  → <span className="text-ink">PRUNE</span>
-                </>
-              )}
-            </p>
-            <p className="mt-2">
-              <span className="text-phosphor">{best?.agent.agentId ?? "guard-01"}</span> netPnl{" "}
-              <span className="text-phosphor">{formatUsdcSigned(BigInt(best?.netPnlMicroUsd ?? 2_910_000n))}</span>
-              margin <span className="text-phosphor">{best ? (Number(BigInt(best.marginBps)) / 100).toFixed(1) : "61.3"}%</span> →{" "}
-              <span className="text-ink">SPAWN guard-05 (gen {(best?.agent.generation ?? 1) + 1})</span>
-            </p>
+            {failing ? (
+              <>
+                <p>
+                  <span className="text-pruned">{failing.agent.agentId}</span> netPnl{" "}
+                  <span className="text-pruned">{formatUsdcSigned(BigInt(failing.netPnlMicroUsd))}</span>
+                  {zeroRevenue ? (
+                    <>
+                      {" "}· zero revenue × 3 cycles → <span className="text-ink">PRUNE</span>
+                    </>
+                  ) : (
+                    <>
+                      {" "}below floor{" "}
+                      <span className="text-ink">
+                        {formatUsdcSigned(BigInt(failing.agent.survivalFloorMicroUsd))}
+                      </span>{" "}
+                      → <span className="text-ink">PRUNE</span>
+                    </>
+                  )}
+                </p>
+                {best && BigInt(best.netPnlMicroUsd) > 0n && (
+                  <p className="mt-2">
+                    <span className="text-phosphor">{best.agent.agentId}</span> netPnl{" "}
+                    <span className="text-phosphor">{formatUsdcSigned(BigInt(best.netPnlMicroUsd))}</span>
+                    margin{" "}
+                    <span className="text-phosphor">{(Number(BigInt(best.marginBps)) / 100).toFixed(1)}%</span> →{" "}
+                    <span className="text-ink">SPAWN (gen {best.agent.generation + 1})</span>
+                  </p>
+                )}
+              </>
+            ) : (
+              <p>
+                No active agent fails the verdict →{" "}
+                <span className="text-phosphor">fleet survives intact</span>
+                {best && BigInt(best.netPnlMicroUsd) > 0n
+                  ? ` · fittest: ${best.agent.agentId} ${formatUsdcSigned(BigInt(best.netPnlMicroUsd))}`
+                  : ""}
+              </p>
+            )}
           </blockquote>
         </figure>
       </Reveal>

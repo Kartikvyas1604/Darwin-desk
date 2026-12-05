@@ -52,21 +52,24 @@ abbreviations in compact contexts, and never `-0.00` or scientific notation.
 
 ### Backend: the engine lives in the app
 
-The Next.js server is the desk backend:
+The Next.js server is the desk backend. There is **no seeded or simulated data** in the
+serving path:
 
 - `lib/engine/pnl.ts` — faithful port of `Contracts/packages/shared/src/pnlEngine.ts`:
   per-epoch P&L, `dedupeByTxRef`, full I1 exclusion (builder wallets + fleet accounts +
   `self`), canonical JSON with sorted keys, **sha256 state hash** via `node:crypto`.
-- `lib/server/store.ts` — event sourcing with two modes:
-  - **mirror** (live): set `HEDERA_MIRROR_URL` + `HCS_TOPIC_ID` and events stream straight
-    from the Hedera Mirror Node into the engine.
-  - **engine-demo** (default): a seeded deterministic stream drives the identical engine so
-    the product is fully explorable before the HCS topic is live.
+- `lib/server/store.ts` — event sourcing from the **Hedera Mirror Node** (`HEDERA_MIRROR_URL`
+  + `HCS_TOPIC_ID`). Unset → the fleet serves zero books and every view states exactly what
+  to connect. Epochs start at 1 and advance through real verdicts.
+- `lib/server/registry.ts` — the fleet is operator configuration
+  (`FLEET_AGENTS_JSON` env or `fleet.config.json`), validated at load.
+- `lib/server/hook.ts` — **live onchain reads** of the deployed AgentGuardHook v2 via public
+  RPC: owner, breaker parameters, and each declared agent's authorization + policy.
 - Route handlers: `GET /api/health`, `GET /api/fleet`, `GET /api/agents/:agentId`,
   `GET /api/agents/:agentId/quote` (real HTTP **402** with x402 payment requirements),
-  `POST /api/evolution/run` (gated by `X-ADMIN-KEY` / `ADMIN_API_KEY`; revalidates cached
-  pages after the verdict). The frontend bundles **zero fleet data** — the client polls
-  `/api/fleet` and server components read the store directly.
+  `GET /api/hook`, `POST /api/evolution/run` (gated by `X-ADMIN-KEY` / `ADMIN_API_KEY`;
+  revalidates cached pages after the verdict). The frontend bundles **zero fleet data** —
+  the client polls `/api/fleet` and server components read the store directly.
 
 ### Determinism
 
@@ -89,9 +92,12 @@ nowhere in this UI or README. Every transaction is badged with its network (`Hed
 
 ```bash
 cp .env.example .env
-# 1. Fleet feed → set HEDERA_MIRROR_URL + HCS_TOPIC_ID (live HCS events feed the engine)
-# 2. x402 settlement → set BLOCKY402_FACILITATOR_URL so /quote can verify X-PAYMENT headers
-# 3. Epoch control → set ADMIN_API_KEY so POST /api/evolution/run is enabled
+# 1. Fleet feed → set HEDERA_MIRROR_URL + HCS_TOPIC_ID (live HCS events feed the engine;
+#    until then the fleet serves zero books and the UI says so)
+# 2. Fleet registry → replace fleet.config.json or set FLEET_AGENTS_JSON with your declared agents
+# 3. Guardrail reads → SEPOLIA_RPC_URL + AGENT_GUARD_HOOK_ADDRESS (public RPC, no keys)
+# 4. x402 settlement → set BLOCKY402_FACILITATOR_URL so /quote can verify X-PAYMENT headers
+# 5. Epoch control → set ADMIN_API_KEY so POST /api/evolution/run is enabled
 npm run build && npm run start
 ```
 

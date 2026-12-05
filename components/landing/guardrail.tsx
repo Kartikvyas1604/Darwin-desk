@@ -2,6 +2,7 @@ import { Check, X } from "lucide-react";
 import { Reveal } from "@/components/motion/reveal";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { NetworkBadge } from "@/components/ui/badge";
+import { HOOK_POLICY } from "@/lib/fleet-meta";
 import { truncateMid } from "@/lib/format";
 
 const PROOF = [
@@ -10,7 +11,6 @@ const PROOF = [
     label: "Compliant rebalance",
     detail: "SwapAuth signed ✓ · deadline 240s ≤ 300s · $38.20 ≤ cap $50.00",
     event: "AgentSwapAllowed(agent, poolId, amount)",
-    txRef: "0x9f3a11c2d0e4b7f6a5d8c9e2b104fa3d17c8e601aa29",
     network: "UNICHAIN_SEPOLIA" as const,
   },
   {
@@ -18,7 +18,6 @@ const PROOF = [
     label: "Rogue over-cap trade",
     detail: "Swap $120.00 > cap $50.00 · projected $167.10 > dailyLimit $200.00",
     event: "AgentCapExceeded(agent, requested, maxAllowed)",
-    txRef: "0x22c7b4d9e1f80a35c6d2b94e7f01a8c3d5e96b47cc17",
     network: "UNICHAIN_SEPOLIA" as const,
   },
 ] as const;
@@ -90,11 +89,20 @@ export function Guardrail() {
                   {tx.event}
                 </p>
                 <p className="mt-3 font-mono text-[11px] text-ink-muted">
-                  tx {truncateMid(tx.txRef, 10, 6)}
+                  hook {truncateMid(HOOK_POLICY.hookAddress, 10, 4)} · Sepolia
                 </p>
               </article>
             </Reveal>
           ))}
+          <Reveal delay={0.24}>
+            <p className="rounded-lg border border-edge bg-surface px-4 py-3 font-mono text-[11px] leading-relaxed text-ink-muted">
+              Produce the real allowed/reverted tx pair yourself:{" "}
+              <code className="break-all text-ink">
+                npx hardhat run scripts/demoAllowedAndBlocked.ts --network sepolia
+              </code>{" "}
+              from <code className="text-ink">Contracts/contracts</code>.
+            </p>
+          </Reveal>
         </div>
       </div>
     </Section>

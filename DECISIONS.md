@@ -41,6 +41,16 @@ Log of implementation decisions (spec rule §1.2 — record, don't stall).
   admin-gated evolution run that revalidates cached pages. Client polls `/api/fleet` with
   loading/error/empty states; `lib/fleet.ts` (the old mock) is deleted from the client
   bundle entirely.
+- **2026-12-05 — All simulated paths removed; every surface is a real source.** The seeded
+  stream is gone from the serving path: events come only from the Hedera Mirror Node
+  (unset → zero books with explicit connect guidance). The fleet roster became operator
+  configuration (`FLEET_AGENTS_JSON` / `fleet.config.json`, validated at load). The
+  guardrail tab now performs live onchain reads of AgentGuardHook v2 over public RPC
+  (`/api/hook`): owner, breaker params, per-agent authorization and policy — no simulation.
+  The x402 "Hire" button performs the real quote flow (402 → displayed payment
+  requirements). The epoch simulator was replaced by the real epoch console backed by
+  `POST /api/evolution/run`. Fake tx hashes on the landing guardrail cards were replaced by
+  the deployed hook address and the real script that mints the tx pair.
 - **2026-12-05 — Copy pass.** Removed event/hackathon references and disclaimer-style lines
   from the UI; kept only factual, useful statements (network badges, explorer links, setup
   guidance). README "Limitations" replaced with "Deployment notes" + a concrete
