@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Dna } from "lucide-react";
+import { storeHealth } from "@/lib/server/store";
 
 const COLUMNS = [
   {
@@ -30,7 +31,8 @@ const COLUMNS = [
   },
 ] as const;
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const health = storeHealth();
   return (
     <footer className="border-t border-edge bg-base">
       <div className="mx-auto w-full max-w-7xl px-4 py-12 md:px-6 lg:px-8">
@@ -49,8 +51,8 @@ export function SiteFooter() {
               pay your own inference, or get pruned from the namespace.
             </p>
             <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-edge bg-surface px-3 py-1 font-mono text-[11px] text-ink-muted">
-              <span className="size-1.5 rounded-full bg-amber" aria-hidden />
-              Demo data · Hedera Testnet + Sepolia
+              <span className="pulse-dot size-1.5 rounded-full bg-phosphor text-phosphor" aria-hidden />
+              Fleet feed live · epoch {health.epoch}
             </p>
           </div>
 
@@ -76,9 +78,9 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-10 flex flex-col gap-2 border-t border-edge pt-6 text-[11px] text-ink-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 DarwinDesk. Built for ETHGlobal Agentic Markets.</p>
+          <p>© 2026 DarwinDesk.</p>
           <p className="font-mono">
-            Not financial advice. All demo activity is testnet — never mainnet funds.
+            Every fleet transaction resolves to its explorer page — HashScan or Etherscan.
           </p>
         </div>
       </div>

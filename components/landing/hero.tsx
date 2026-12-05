@@ -23,7 +23,7 @@ export function Hero() {
           <div className="max-w-2xl">
             <p className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-phosphor">
               <span className="pulse-dot size-1.5 rounded-full bg-phosphor text-phosphor" aria-hidden />
-              Live fleet · Epoch {snapshot.epoch} · ETHGlobal Agentic Markets
+              Live fleet · Epoch {snapshot.epoch}
             </p>
 
             <h1 className="mt-6 font-display text-[clamp(44px,7vw,80px)] font-bold leading-[0.98] tracking-[-0.03em]">

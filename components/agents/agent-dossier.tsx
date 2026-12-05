@@ -14,7 +14,6 @@ import {
 import { ensRecordsFor, STRATEGY_META, type AgentState, type AgentSnapshot, type HcsLedgerEvent } from "@/lib/fleet";
 import {
   formatPercent,
-  formatTokenPrice,
   formatUsdcAbsolute,
   formatUtc,
   truncateMid,
@@ -212,7 +211,7 @@ export function AgentDossier({
       </div>
 
       <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
-        HBAR oracle · {formatTokenPrice(0.1842, "detailed")} · all demo activity is Hedera Testnet + Sepolia
+        x402 settles in HBAR or USDC · quotes are stateless HTTP 402 · receipts land in HCS
       </p>
     </div>
   );

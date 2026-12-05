@@ -66,7 +66,7 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-3">
           <span className="hidden items-center gap-2 rounded-full border border-edge bg-surface px-3 py-1 text-[11px] font-medium text-ink-muted lg:inline-flex">
             <span className="pulse-dot size-1.5 rounded-full bg-phosphor text-phosphor" aria-hidden />
-            Fleet live · Epoch 12
+            Fleet live
           </span>
           <Link
             href="/floor"

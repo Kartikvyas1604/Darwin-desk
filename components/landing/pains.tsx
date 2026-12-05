@@ -33,7 +33,7 @@ export function Pains() {
       <SectionHeading
         eyebrow="The problem"
         title="Autonomous agents are cost centers today."
-        lead="Every demo at this hackathon will show an agent that talks. Almost none will show one that survives an audit of its own economics. Three failure modes kill agent fleets:"
+        lead="Most agent projects optimize for the demo. These three failure modes are what they skip — and exactly what DarwinDesk is built to close."
       />
       <div className="mt-12 grid gap-4 md:grid-cols-3">
         {PAINS.map((pain, i) => (
