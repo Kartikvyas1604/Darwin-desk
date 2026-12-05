@@ -32,6 +32,19 @@ Log of implementation decisions (spec rule §1.2 — record, don't stall).
   `Contracts/packages/shared/src/pnlEngine.ts`; scout profiles adjusted so the per-epoch
   prune verdict fires via the zero-revenue rule, honestly labeled; pruned agents' books stop
   at their prune epoch.
+- **2026-12-05 — Backend built into the Next server; frontend serves zero mock data.**
+  `lib/engine/pnl.ts` ports the contracts' P&L engine (per-epoch, dedupe, full I1, canonical
+  JSON + real sha256). `lib/server/store.ts` event-sources from the Hedera Mirror Node when
+  `HEDERA_MIRROR_URL`/`HCS_TOPIC_ID` are set, else serves the seeded deterministic stream
+  through the identical engine. Route handlers: health, fleet, dossier, x402 quote (real
+  HTTP 402; settlement delegated to the configured Blocky402 facilitator, never faked) and
+  admin-gated evolution run that revalidates cached pages. Client polls `/api/fleet` with
+  loading/error/empty states; `lib/fleet.ts` (the old mock) is deleted from the client
+  bundle entirely.
+- **2026-12-05 — Copy pass.** Removed event/hackathon references and disclaimer-style lines
+  from the UI; kept only factual, useful statements (network badges, explorer links, setup
+  guidance). README "Limitations" replaced with "Deployment notes" + a concrete
+  "Running for real" checklist.
 - **2026-12-04 — Hero 3D model parked, not deleted.** After two rounds of user feedback the
   FleetConstellation was removed from the homepage (`components/three/fleet-constellation*.tsx`
   remain in the tree, unreferenced, so the scene can be re-enabled by re-adding one import).

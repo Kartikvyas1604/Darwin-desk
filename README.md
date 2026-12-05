@@ -50,33 +50,33 @@ Every P&L figure is computed in **integer micro-USDC** (`1_000_000n = $1.00`) wi
 `tabular-nums` everywhere, `$0.0000` (4 dp) on the KPI bar, `<$0.01` tiny markers, K/M
 abbreviations in compact contexts, and never `-0.00` or scientific notation.
 
-### Aligned with the real contracts (`Contracts/`)
+### Backend: the engine lives in the app
 
-The UI mirrors the deployed implementation, which goes beyond `agent/AGENTs.md`:
+The Next.js server is the desk backend:
 
-- **AgentGuardHook v2** (`0x3c97Eb…40C0`, Sepolia) authenticates every swap with an
-  **EIP-712 `SwapAuth` signature** (agent · router · pool · direction · amount · price limit ·
-  nonce · deadline ≤ 300s) — v1's plain hookData was spoofable and is superseded. 13 custom
-  errors incl. `SignatureExpired`, `NonceUsed`, `ExactOutputNotSupported`, `AgentAlreadyPruned`,
-  `RenounceDisabled`. The volatility breaker trips in **afterSwap** against the window anchor
-  opened in beforeSwap; unfilled input is refunded to the daily quota; `guardianOverride`
-  escapes the breaker; `renounceOwnership` is disabled and ownership is two-step.
-- **P&L engine semantics** (`Contracts/packages/shared/src/pnlEngine.ts`): per-epoch P&L,
-  dedupe by `txRef`, I1 excludes builder wallets **and** fleet accounts and `self`, margin
-  −10,000 bps when gross is zero, canonical JSON (sorted keys) → sha256 state hash.
-  `lib/fleet.ts` implements the same semantics for the demo stream.
+- `lib/engine/pnl.ts` — faithful port of `Contracts/packages/shared/src/pnlEngine.ts`:
+  per-epoch P&L, `dedupeByTxRef`, full I1 exclusion (builder wallets + fleet accounts +
+  `self`), canonical JSON with sorted keys, **sha256 state hash** via `node:crypto`.
+- `lib/server/store.ts` — event sourcing with two modes:
+  - **mirror** (live): set `HEDERA_MIRROR_URL` + `HCS_TOPIC_ID` and events stream straight
+    from the Hedera Mirror Node into the engine.
+  - **engine-demo** (default): a seeded deterministic stream drives the identical engine so
+    the product is fully explorable before the HCS topic is live.
+- Route handlers: `GET /api/health`, `GET /api/fleet`, `GET /api/agents/:agentId`,
+  `GET /api/agents/:agentId/quote` (real HTTP **402** with x402 payment requirements),
+  `POST /api/evolution/run` (gated by `X-ADMIN-KEY` / `ADMIN_API_KEY`; revalidates cached
+  pages after the verdict). The frontend bundles **zero fleet data** — the client polls
+  `/api/fleet` and server components read the store directly.
 
 ### Determinism
 
-`generateLedger()` is seeded (`mulberry32`, fixed seed) so the same event stream produces the
-same fleet snapshot and state hash on server and client — verified:
+Given the same ordered event array, `computeFleetSnapshot()` produces byte-identical JSON and
+an identical `0x + sha256Hex(canonicalJson)` state hash on every machine, every timezone,
+every replay — verified on the demo stream:
 
 ```
-demoStateHash(generateLedger()) === demoStateHash(generateLedger())  // ✓ byte-identical
+stateHash(generateLedger()) === stateHash(generateLedger())  // ✓ byte-identical
 ```
-
-The displayed hash is a deterministic demo stand-in; the production engine returns
-`0x + sha256Hex(canonicalJson(snapshot))` (see `Contracts/packages/shared`).
 
 ### Honest claims policy
 
@@ -85,6 +85,16 @@ nowhere in this UI or README. Every transaction is badged with its network (`Hed
 `Sepolia`, `Unichain Sepolia`); testnet activity is never presented as mainnet revenue. See the
 `Limitations` panel on `/protocol`.
 
+## Running for real
+
+```bash
+cp .env.example .env
+# 1. Fleet feed → set HEDERA_MIRROR_URL + HCS_TOPIC_ID (live HCS events feed the engine)
+# 2. x402 settlement → set BLOCKY402_FACILITATOR_URL so /quote can verify X-PAYMENT headers
+# 3. Epoch control → set ADMIN_API_KEY so POST /api/evolution/run is enabled
+npm run build && npm run start
+```
+
 ## Economic model (summary)
 
 - `netPnl(a, E) = grossRevenue(a, E) − totalCost(a, E)` — integer micro-USDC.
@@ -92,17 +102,22 @@ nowhere in this UI or README. Every transaction is badged with its network (`Hed
 - **Prune:** `netPnl < survivalFloor (−$0.50)` ∨ zero revenue after ≥3 billing cycles.
 - **Spawn:** if any agent pruned ∧ `netPnl(best) > 0` ∧ fleet < 5 → child with `price × 0.95`,
   cap inherited, generation +1.
-- **Guardrail (onchain):** `AgentGuardHook.beforeSwap` reverts on untrusted routers, invalid or
-  expired EIP-712 `SwapAuth` signatures, reused nonces, pruned agents, per-swap caps ($50),
-  rolling daily limits ($200) and exact-output swaps; `afterSwap` trips the 200-tick
-  volatility circuit breaker (300s window) and refunds unfilled input to the quota.
+- **Guardrail (onchain):** `AgentGuardHook v2` verifies the EIP-712 `SwapAuth` signature
+  (signer, nonce, deadline ≤ 300s) and reverts on untrusted routers, pruned agents, per-swap
+  caps ($50), rolling daily limits ($200) and exact-output swaps; `afterSwap` trips the
+  200-tick volatility circuit breaker (300s window) and refunds unfilled input to the quota.
 
-Full spec: `agent/AGENTs.md` (kept private, gitignored).
+Full spec: `agent/AGENTs.md` (kept private, gitignored). Contracts: `Contracts/` —
+`AgentGuardHook.sol` (deployed v2 on Sepolia), the shared P&L engine this app ports, and the
+adapter interfaces for the live Hedera/ENS path.
 
-## Limitations
+## Deployment notes
 
-- Demo data is deterministic simulation — not live mainnet P&L. Replace `lib/fleet.ts` with the
-  HCS mirror stream to go live.
-- Single controller key for the 72-hour build; production path is threshold signing / TEE.
-- The Uniswap v4 hook is novel unaudited code exercising new v4 mechanics.
-- Agents can lose their operating float — the system fails closed, it does not promise safety.
+- Default (unset env) mode serves the deterministic engine stream; setting
+  `HEDERA_MIRROR_URL` + `HCS_TOPIC_ID` switches `/api/fleet` to live HCS events without any
+  frontend change.
+- Epoch state lives in the server process — deploy the app as a long-running Node service
+  (or move the store to the HCS topic + mirror, which is the intended production path).
+- Evolution epochs are operator-gated by `ADMIN_API_KEY`; in a multi-operator setup this key
+  moves to a threshold multisig / TEE runner, and the ledger records every verdict either way.
+- Agents can lose their operating float — the system fails closed by design.
