@@ -6,50 +6,45 @@ import { StatusBadge } from "@/components/ui/badge";
 import { EnsName } from "@/components/ui/ledger";
 import { cn } from "@/lib/cn";
 import { formatPercent, formatUsdcSigned } from "@/lib/format";
-import {
-  computeFleetSnapshot,
-  generateLedger,
-  shouldPrune,
-  SURVIVAL_FLOOR,
-} from "@/lib/fleet";
 
 /**
- * Interactive epoch simulation — deterministic, client-side demo of the
- * spec's prune/spawn verdict. Reads the same fixed event stream as the rest
- * of the app, so the verdict is identical every run and matches the floor.
+ * Interactive epoch simulation — presentational client component. The verdict
+ * lines are computed by the server from the same event stream the floor uses;
+ * this component animates the phases so the survival logic is legible.
  */
 
-type SimAgent = {
+export interface SimAgent {
   id: string;
   gen: number;
-  netPnl: bigint;
-  marginBps: bigint;
-  price: bigint;
-  belowFloor: boolean;
-};
+  netPnl: string;
+  marginBps: string;
+  price: string;
+  failing: boolean;
+}
 
-function buildRoster(): SimAgent[] {
-  return computeFleetSnapshot(generateLedger())
-    .agents.filter((s) => s.agent.status === "ACTIVE")
-    .map((s) => ({
-      id: s.agent.agentId,
-      gen: s.agent.generation,
-      netPnl: s.netPnlMicroUsd,
-      marginBps: s.marginBps,
-      price: s.agent.x402QuotePriceMicroUsd,
-      belowFloor: s.netPnlMicroUsd < s.agent.survivalFloorMicroUsd,
-    }));
+export interface SimVerdict {
+  bestId: string;
+  spawnName: string;
+  spawnGen: number;
+  spawnPrice: string;
+  pruneLine: string;
+  spawnLine: string;
 }
 
 type Phase = "idle" | "computing" | "pruning" | "spawning" | "done";
 
-export function EpochSimulator() {
-  const [roster] = useState<SimAgent[]>(buildRoster);
+export function EpochSimulator({
+  roster,
+  verdict,
+  nextEpoch,
+  survivalFloor,
+}: {
+  roster: SimAgent[];
+  verdict: SimVerdict;
+  nextEpoch: number;
+  survivalFloor: string;
+}) {
   const [phase, setPhase] = useState<Phase>("idle");
-
-  const failing = roster.filter((a) => a.belowFloor);
-  const best = [...roster].sort((a, b) => (a.netPnl > b.netPnl ? -1 : 1))[0];
-  const spawnedPrice = (best.price * 95n) / 100n;
 
   const run = async () => {
     setPhase("computing");
@@ -61,6 +56,8 @@ export function EpochSimulator() {
     setPhase("done");
   };
 
+  const failing = roster.filter((a) => a.failing);
+
   return (
     <div className="rounded-lg border border-edge bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-edge px-4 py-2.5">
@@ -68,7 +65,7 @@ export function EpochSimulator() {
           Epoch simulator · deterministic
         </span>
         <CtaButton size="sm" onClick={run} disabled={phase !== "idle" && phase !== "done"} aria-busy={phase !== "idle" && phase !== "done"}>
-          {phase === "idle" ? "Run epoch 13" : phase === "done" ? "Run again" : "Running…"}
+          {phase === "idle" ? `Run epoch ${nextEpoch}` : phase === "done" ? "Run again" : "Running…"}
         </CtaButton>
       </div>
 
@@ -76,8 +73,8 @@ export function EpochSimulator() {
         {/* fleet state */}
         <ul className="flex flex-col gap-2" aria-live="polite">
           {roster.map((agent) => {
-            const pruned = (phase === "pruning" || phase === "spawning" || phase === "done") && agent.belowFloor;
-            const spawning = (phase === "spawning" || phase === "done") && agent.id === best.id;
+            const pruned = (phase === "pruning" || phase === "spawning" || phase === "done") && agent.failing;
+            const spawning = (phase === "spawning" || phase === "done") && agent.id === verdict.bestId;
             return (
               <li
                 key={agent.id}
@@ -85,7 +82,7 @@ export function EpochSimulator() {
                   "flex items-center justify-between gap-3 rounded-md border px-3.5 py-2.5 transition-[border-color,background-color] duration-300",
                   pruned
                     ? "border-pruned/40 bg-pruned/10"
-                    : agent.belowFloor
+                    : agent.failing
                       ? "border-amber/40 bg-amber/10"
                       : "border-edge bg-elevated/60",
                   spawning && "border-phosphor/50",
@@ -104,11 +101,11 @@ export function EpochSimulator() {
                   />
                 </span>
                 <span className="flex items-center gap-4 font-mono text-[11px]">
-                  <span className={cn("tabular-nums", agent.netPnl >= 0n ? "text-phosphor" : "text-pruned")}>
-                    {formatUsdcSigned(agent.netPnl, "detailed")}
+                  <span className={cn("tabular-nums", BigInt(agent.netPnl) >= 0n ? "text-phosphor" : "text-pruned")}>
+                    {formatUsdcSigned(BigInt(agent.netPnl), "detailed")}
                   </span>
                   <span className="hidden w-24 text-right text-ink-muted tabular-nums sm:inline">
-                    {formatPercent(agent.marginBps, { signed: false })}
+                    {formatPercent(BigInt(agent.marginBps), { signed: false })}
                   </span>
                 </span>
               </li>
@@ -119,11 +116,15 @@ export function EpochSimulator() {
             <li className="flex items-center justify-between gap-3 rounded-md border border-phosphor/50 bg-phosphor-dim/40 px-3.5 py-2.5">
               <span className="flex items-center gap-2.5">
                 <StatusBadge status="ACTIVE" pulse />
-                <EnsName name="guard-05.darwindesk.eth" className="text-[13px] text-phosphor" />
-                <span className="font-mono text-[10px] text-ink-muted">gen {best.gen + 1}</span>
+                <EnsName name={`${verdict.spawnName}.darwindesk.eth`} className="text-[13px] text-phosphor" />
+                <span className="font-mono text-[10px] text-ink-muted">gen {verdict.spawnGen}</span>
               </span>
               <span className="font-mono text-[11px] text-ink-muted">
-                price <span className="text-phosphor tabular-nums">${(Number(spawnedPrice) / 1_000_000).toFixed(4)}</span> · −5%
+                price{" "}
+                <span className="text-phosphor tabular-nums">
+                  ${(Number(BigInt(verdict.spawnPrice)) / 1_000_000).toFixed(4)}
+                </span>{" "}
+                · −5%
               </span>
             </li>
           )}
@@ -135,36 +136,34 @@ export function EpochSimulator() {
           <ol className="mt-2.5 space-y-2" aria-live="polite">
             {phase === "idle" && (
               <li className="text-ink-muted">
-                Press run. The engine reads the HCS ledger and lets the numbers decide —
-                no admin override, no second chances.
+                Press run. The engine reads the ledger and lets the numbers decide — no
+                override, no second chances.
               </li>
             )}
-            {phase !== "idle" && PHASE_LOG.map((entry, i) => {
-              const visible = phaseIndex(phase) >= i;
-              const active = phaseIndex(phase) === i;
-              return (
-                <li
-                  key={entry.phase}
-                  className={cn(
-                    "transition-opacity duration-300",
-                    visible ? "opacity-100" : "opacity-25",
-                  )}
-                >
-                  <span className={cn(active ? "text-phosphor" : entry.tone)}>
-                    {visible ? entry.text() : "· · ·"}
-                  </span>
-                </li>
-              );
-            })}
+            {phase !== "idle" &&
+              VERDICT_LOG.map((entry, i) => {
+                const visible = phaseIndex(phase) >= i;
+                const active = phaseIndex(phase) === i;
+                return (
+                  <li
+                    key={entry.phase}
+                    className={cn("transition-opacity duration-300", visible ? "opacity-100" : "opacity-25")}
+                  >
+                    <span className={cn(active ? "text-phosphor" : entry.tone)}>
+                      {visible ? entry.text(verdict, nextEpoch) : "· · ·"}
+                    </span>
+                  </li>
+                );
+              })}
           </ol>
           {(phase === "pruning" || phase === "spawning" || phase === "done") && (
             <p className="mt-3 border-t border-edge pt-2.5 text-ink-muted">
               {phase === "pruning" &&
-                `${failing.length} agent(s) below the ${formatUsdcSigned(SURVIVAL_FLOOR)} survival floor — sweep → revoke hook → delete subname`}
+                `${failing.length} agent(s) below the ${formatUsdcSigned(BigInt(survivalFloor))} survival floor — sweep → revoke hook → delete subname`}
               {phase === "spawning" &&
-                `${best.id} is fittest survivor — minting mutated child, quote price −5%, cap inherited`}
+                `${verdict.bestId} is fittest survivor — minting mutated child, quote price −5%, cap inherited`}
               {phase === "done" &&
-                "Epoch 13 sealed · verdict events committed to HCS · state hash updated"}
+                `Epoch ${nextEpoch} sealed · verdict events committed to HCS · state hash updated`}
             </p>
           )}
         </div>
@@ -173,32 +172,28 @@ export function EpochSimulator() {
   );
 }
 
-const PHASE_LOG = [
-  { phase: "computing", text: () => "hcs.fetch(topic) → events → computeFleetSnapshot()", tone: "text-evm" },
+const VERDICT_LOG = [
+  {
+    phase: "computing",
+    text: () => "ledger.fetch(topic) → events → computeFleetSnapshot()",
+    tone: "text-evm",
+  },
   {
     phase: "pruning",
-    text: () => {
-      const s = computeFleetSnapshot(generateLedger()).agents.find((a) => shouldPrune(a) && a.agent.status === "ACTIVE");
-      if (!s) return "no agent fails the verdict → fleet survives";
-      const zeroRevenue =
-        s.grossRevenueMicroUsd === 0n && s.totalCostMicroUsd > 0n;
-      return zeroRevenue
-        ? `${s.agent.agentId} netPnl ${formatUsdcSigned(s.netPnlMicroUsd)} · zero revenue × 3 cycles → EVOLUTION_PRUNE`
-        : `${s.agent.agentId} netPnl ${formatUsdcSigned(s.netPnlMicroUsd)} < floor ${formatUsdcSigned(s.agent.survivalFloorMicroUsd)} → EVOLUTION_PRUNE`;
-    },
+    text: (v: SimVerdict) => v.pruneLine,
     tone: "text-pruned",
   },
   {
     phase: "spawning",
-    text: () => {
-      const best = computeFleetSnapshot(generateLedger())
-        .agents.filter((a) => a.agent.status === "ACTIVE")
-        .sort((a, b) => (a.netPnlMicroUsd > b.netPnlMicroUsd ? -1 : 1))[0];
-      return `${best?.agent.agentId} netPnl ${formatUsdcSigned(best?.netPnlMicroUsd)} → EVOLUTION_SPAWN guard-05 (gen ${(best?.agent.generation ?? 0) + 1})`;
-    },
+    text: (v: SimVerdict) => v.spawnLine,
     tone: "text-phosphor",
   },
-  { phase: "done", text: () => "sha256(canonicalJson) → state hash ✓ replay-verified", tone: "text-ink" },
+  {
+    phase: "done",
+    text: (_v: SimVerdict, nextEpoch: number) =>
+      `epoch ${nextEpoch} verdict committed to HCS ✓ replay-verified`,
+    tone: "text-ink",
+  },
 ] as const;
 
 function phaseIndex(phase: Phase): number {

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Section, SectionHeading, Eyebrow } from "@/components/ui/section";
 import { Reveal } from "@/components/motion/reveal";
-import { EpochSimulator } from "@/components/evolution/epoch-simulator";
+import { EpochSimulator, type SimAgent, type SimVerdict } from "@/components/evolution/epoch-simulator";
 import { GenerationalHelixLazy } from "@/components/three/generational-helix-lazy";
-import { SURVIVAL_FLOOR, MAX_FLEET_SIZE } from "@/lib/fleet";
-import { formatUsdcAbsolute } from "@/lib/format";
+import { getFleetDTO } from "@/lib/server/store";
+import { formatUsdcSigned, truncateMid } from "@/lib/format";
+import { MAX_FLEET_SIZE, SURVIVAL_FLOOR_MICRO_USD } from "@/lib/fleet-meta";
 
 export const metadata: Metadata = {
   title: "Evolution Engine",
@@ -26,12 +27,12 @@ const FORMULAS = [
   {
     name: "Prune condition",
     body: "netPnl < survivalFloor  ∨  (cost > 0 ∧ revenue = 0 after 3 cycles)",
-    note: `floor ${formatUsdcAbsolute(SURVIVAL_FLOOR)} rolling epoch`,
+    note: `floor ${formatUsdcSigned(SURVIVAL_FLOOR_MICRO_USD)} rolling epoch`,
   },
   {
     name: "Spawn condition",
-    body: "∃ pruned ∧ netPnl(best) > 0 ∧ |fleet| < 5",
-    note: `child price = best.price · 0.95 · cap inherited · fleet cap ${MAX_FLEET_SIZE}`,
+    body: `∃ pruned ∧ netPnl(best) > 0 ∧ |fleet| < ${MAX_FLEET_SIZE}`,
+    note: "child price = best.price · 0.95 · cap inherited",
   },
 ] as const;
 
@@ -63,6 +64,46 @@ const TRANSITIONS = [
 ] as const;
 
 export default function EvolutionPage() {
+  const fleet = getFleetDTO();
+
+  // Sim inputs — computed server-side from the same snapshot the floor shows.
+  const roster: SimAgent[] = fleet.agents
+    .filter((s) => s.agent.status === "ACTIVE")
+    .map((s) => ({
+      id: s.agent.agentId,
+      gen: s.agent.generation,
+      netPnl: s.netPnlMicroUsd,
+      marginBps: s.marginBps,
+      price: s.agent.x402QuotePriceMicroUsd,
+      failing: s.prune || BigInt(s.netPnlMicroUsd) < BigInt(s.agent.survivalFloorMicroUsd),
+    }));
+  const best = fleet.agents
+    .filter((s) => s.agent.status === "ACTIVE")
+    .sort((a, b) => (BigInt(a.netPnlMicroUsd) > BigInt(b.netPnlMicroUsd) ? -1 : 1))[0];
+  const failing = fleet.agents.find((s) => s.prune && s.agent.status === "ACTIVE");
+  const zeroRevenue =
+    failing && BigInt(failing.grossRevenueMicroUsd) === 0n && BigInt(failing.totalCostMicroUsd) > 0n;
+
+  const prefix = best ? best.agent.agentId.split("-")[0]! : "guard";
+  const nextNum =
+    fleet.agents
+      .filter((s) => s.agent.agentId.startsWith(`${prefix}-`))
+      .map((s) => Number(s.agent.agentId.split("-")[1]) || 0)
+      .reduce((m, n) => Math.max(m, n), 0) + 1;
+
+  const verdict: SimVerdict = {
+    bestId: best?.agent.agentId ?? "guard-01",
+    spawnName: `${prefix}-0${nextNum}`,
+    spawnGen: (best?.agent.generation ?? 1) + 1,
+    spawnPrice: ((BigInt(best?.agent.x402QuotePriceMicroUsd ?? 20_000n) * 95n) / 100n).toString(),
+    pruneLine: failing
+      ? zeroRevenue
+        ? `${failing.agent.agentId} netPnl ${formatUsdcSigned(BigInt(failing.netPnlMicroUsd))} · zero revenue × 3 cycles → EVOLUTION_PRUNE`
+        : `${failing.agent.agentId} netPnl ${formatUsdcSigned(BigInt(failing.netPnlMicroUsd))} < floor ${formatUsdcSigned(BigInt(failing.agent.survivalFloorMicroUsd))} → EVOLUTION_PRUNE`
+      : "no agent fails the verdict → fleet survives",
+    spawnLine: `${best?.agent.agentId ?? "guard-01"} netPnl ${formatUsdcSigned(BigInt(best?.netPnlMicroUsd ?? 0n))} → EVOLUTION_SPAWN ${prefix}-0${nextNum} (gen ${(best?.agent.generation ?? 1) + 1})`,
+  };
+
   return (
     <>
       <Section className="pt-12 md:pt-16">
@@ -72,7 +113,7 @@ export default function EvolutionPage() {
               level={1}
               eyebrow="The evolution engine"
               title="One hour per epoch. Zero sentiment."
-              lead="Every epoch, the controller replays the HCS topic, recomputes each agent's margin in integer micro-USDC, and applies two rules: prune whoever is underwater, spawn a mutated child of whoever is winning. No admin override exists for the verdict itself."
+              lead="Every epoch, the controller replays the ledger, recomputes each agent's margin in integer micro-USDC, and applies two rules: prune whoever is underwater, spawn a mutated child of whoever is winning. No admin override exists for the verdict itself."
             />
           </div>
           <GenerationalHelixLazy className="relative h-[380px] lg:h-[460px]" />
@@ -117,10 +158,15 @@ export default function EvolutionPage() {
         <SectionHeading
           eyebrow="Live demo"
           title="Run an epoch yourself."
-          lead="Same formulas, same order of operations as the controller. The sim reads a fixed event stream, so you get the same verdict every time — that's the point of determinism."
+          lead="Same formulas, same order of operations as the controller. The sim reads the same event stream as the trading floor, so you get the same verdict every time — that's determinism doing its job."
         />
         <div className="mt-10">
-          <EpochSimulator />
+          <EpochSimulator
+            roster={roster}
+            verdict={verdict}
+            nextEpoch={fleet.epoch + 1}
+            survivalFloor={SURVIVAL_FLOOR_MICRO_USD.toString()}
+          />
         </div>
       </Section>
 
@@ -153,9 +199,10 @@ export default function EvolutionPage() {
         </div>
         <Eyebrow className="mt-8">Determinism is the audit story</Eyebrow>
         <p className="mt-3 max-w-2xl text-[13px] leading-relaxed text-ink-muted">
-          Given the same ordered HCS event array, <code className="font-mono text-ink">computeFleetSnapshot()</code>{" "}
-          produces byte-identical JSON — and an identical SHA-256 state hash on every machine,
-          every timezone, every replay.
+          Given the same ordered event array, <code className="font-mono text-ink">computeFleetSnapshot()</code>{" "}
+          produces byte-identical JSON — and an identical sha256 state hash on every machine,
+          every timezone, every replay. Current snapshot:{" "}
+          <code className="font-mono text-ink">{truncateMid(fleet.stateHash, 10, 4)}</code>
         </p>
       </Section>
     </>
