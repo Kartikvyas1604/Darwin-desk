@@ -36,7 +36,7 @@ cycles; when a prune occurs and the fittest survivor is profitable, a mutated ch
 
 ## Backend in the app
 
-The Next.js server acts as the desk backend. `lib/server/store.ts` event-sources from the
+The Next.js server acts as the desk backend. `apps/web/lib/server/store.ts` event-sources from the
 Hedera Mirror Node when configured; the fleet itself is operator configuration
 (`fleet.config.json` / `FLEET_AGENTS_JSON`). Route handlers serve the snapshot, agent
 dossiers, the x402 quote flow (real HTTP 402), onchain guardrail reads and the

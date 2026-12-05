@@ -15,13 +15,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Generate route types
-        run: npx next typegen
-      - name: Type check
-        run: npx tsc --noEmit
-      - name: Lint
-        run: npx eslint .
+      - name: Type check + lint (turbo)
+        run: npx turbo run typecheck lint
       - name: Honest-claims gate
-        run: "! grep -rnEi \"(guaranteed profit|risk-free|tamper-proof|fully audited|zero hallucination|100% safe)\" app/ components/ lib/ hooks/ README.md"
-      - name: Production build
-        run: npm run build
+        run: "! grep -rnEi \"(guaranteed profit|risk-free|tamper-proof|fully audited|zero hallucination|100% safe)\" apps/web/app/ apps/web/components/ apps/web/lib/ apps/web/hooks/ README.md"
+      - name: Production build (turbo)
+        run: npx turbo run build

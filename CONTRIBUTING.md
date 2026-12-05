@@ -20,26 +20,35 @@ environment setup and deployment details live in [docs/DEPLOYMENT.md](docs/DEPLO
 
 1. Fork (or branch from `main`) and cut a feature branch:
    `feat/<short-name>`, `fix/<short-name>`, or `docs/<short-name>`.
-2. Keep the tree green after every meaningful chunk: `tsc --noEmit`, `eslint .`,
-   `next build`. Commit in conventional style (`feat:`, `fix:`, `docs:`, `chore:`).
+2. Keep the tree green after every meaningful chunk — from the repository root:
+   `npm run typecheck` (turbo: typegen + tsc), `npm run lint`, `npm run build`.
+   Commit in conventional style (`feat:`, `fix:`, `docs:`, `chore:`).
 3. Open a pull request against `main`. Rebase rather than merge when resolving drift.
 
 ## Pull-request checklist
 
-- [ ] TypeScript compiles (`npx tsc --noEmit`)
-- [ ] ESLint clean (`npx eslint .`)
+- [ ] TypeScript compiles (`npm run typecheck`)
+- [ ] ESLint clean (`npm run lint`)
 - [ ] Production build passes (`npm run build`)
 - [ ] No banned-claims phrasing introduced
 - [ ] UI states covered: loading, empty, error — not just happy paths
 - [ ] Numbers render with tabular monospace and follow the formatting spec
-- [ ] New environment variables documented in `.env.example`
+- [ ] New environment variables documented in `apps/web/.env.example`
 - [ ] Non-obvious decisions logged in `DECISIONS.md`
+
+## Repo layout
+
+Turborepo workspace: `apps/web` (this Next.js product), `apps/contracts` (the Hardhat
+project for `AgentGuardHook`), `packages/shared` (the canonical P&L engine package).
+Shared tooling runs through Turbo from the root — see `turbo.json` and
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Code style
 
-- TypeScript strict; server code stays under `lib/server/` (and imports `server-only`).
+- TypeScript strict; server code stays under `apps/web/lib/server/` (and imports
+  `server-only`).
 - Client components only where interactivity demands it — data flows from the backend.
-- Styling uses the tokens in `app/globals.css` / `brand.md`; no inline hex values.
+- Styling uses the tokens in `apps/web/app/globals.css` / `brand.md`; no inline hex values.
 - Numbers always render `font-mono tabular-nums`.
 
 ## Reporting issues

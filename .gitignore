@@ -1,42 +1,53 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# ── dependencies ──────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
+# ── next.js (apps/web) ────────────────────────────────────────
+.next/
+out/
+next-env.d.ts
 
-# testing
-/coverage
+# ── builds & build cache ──────────────────────────────────────
+dist/
+build/
+*.tsbuildinfo
 
-# next.js
-/.next/
-/out/
+# ── turborepo ─────────────────────────────────────────────────
+.turbo/
 
-# production
-/build
+# ── testing ───────────────────────────────────────────────────
+coverage/
 
-# misc
-.DS_Store
-*.pem
+# ── environment & secrets (never commit) ─────────────────────
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+**/.env
+!.env.example
 
-# debug
+# ── hardhat / foundry artifacts ───────────────────────────────
+artifacts/
+cache/
+typechain-types/
+deployments/
+coverage.json
+foundry_out/
+
+# ── logs ──────────────────────────────────────────────────────
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-.pnpm-debug.log*
+*.log
 
-# env files (can opt-in for committing if needed)
-.env*
+# ── editor & OS ───────────────────────────────────────────────
+.DS_Store
+*.pem
+.idea/
+.vscode/
+*.swp
 
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# ── private project material ─────────────────────────────────
 agent/

@@ -1,9 +1,11 @@
 # Deployment & Operations
 
 Everything the product needs at runtime comes from environment configuration. The
-repository ships `.env.example` — copy it to `.env` and fill what your deployment needs.
-Nothing in the serving path fabricates data: sources you don't configure are reported
-honestly in the UI and the function-status page.
+repository is a Turborepo monorepo — the web app lives in `apps/web`, the Hardhat
+contracts in `apps/contracts`, and the shared P&L engine in `packages/shared`. Copy
+`apps/web/.env.example` to `apps/web/.env` and fill what your deployment needs. Nothing
+in the serving path fabricates data: sources you don't configure are reported honestly
+in the UI and the function-status page.
 
 ## Runtime configuration
 
@@ -23,7 +25,7 @@ honestly in the UI and the function-status page.
 
 ## Going live, step by step
 
-1. **Fleet registry** — replace `fleet.config.json` (or set `FLEET_AGENTS_JSON`) with your
+1. **Fleet registry** — replace `apps/web/fleet.config.json` (or set `FLEET_AGENTS_JSON`) with your
    declared agents: identity, Hedera account, EVM address, strategy, caps and survival
    floor. The registry is validated at load; invalid entries fail fast with the reason.
 2. **Event feed** — create the HCS topic with a submit key held by your desk controller,
@@ -45,6 +47,12 @@ honestly in the UI and the function-status page.
 
 ## Operations notes
 
+- **Monorepo commands** — run from the repository root: `npm run dev` (turbo, serves the
+  web app), `npm run build`, `npm run lint`, `npm run typecheck`. Per-package work:
+  `cd apps/web` (Next.js) or `cd apps/contracts` (Hardhat). Turbo caches and orders
+  tasks across the workspace.
+- **Vercel** — import the repository and set **Root Directory** to `apps/web`; Vercel
+  detects Next.js from there.
 - **Process persistence** — epoch and verdict state live in the server process. Deploy as
   a long-running Node service; the durable path is submitting verdicts to the HCS topic
   and replaying them from the mirror, which is the intended adapter.
