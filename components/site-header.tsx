@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { LogoMark } from "@/components/brand/logo";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, X, Dna } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { WalletButton } from "@/components/wallet/wallet-button";
 
 const NAV = [
@@ -40,7 +41,7 @@ export function SiteHeader() {
           aria-label="DarwinDesk home"
         >
           <span className="grid size-7 place-items-center rounded-md border border-edge-strong bg-surface text-phosphor transition-colors duration-100 group-hover:border-phosphor/50">
-            <Dna className="size-4" strokeWidth={1.75} aria-hidden />
+            <LogoMark className="size-4" />
           </span>
           <span className="font-display text-[15px] font-semibold tracking-tight">
             darwindesk<span className="text-phosphor">.eth</span>

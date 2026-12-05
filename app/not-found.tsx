@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Dna } from "lucide-react";
+import { LogoMark } from "@/components/brand/logo";
 
 export default function NotFound() {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center px-4 py-24 text-center">
       <span className="grid size-12 place-items-center rounded-lg border border-edge-strong bg-surface text-pruned">
-        <Dna className="size-6" aria-hidden />
+        <LogoMark className="size-6" />
       </span>
       <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.18em] text-pruned">
         404 · name not resolved

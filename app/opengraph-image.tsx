@@ -24,22 +24,19 @@ export default function OpengraphImage() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div
-            style={{
-              width: 52,
-              height: 52,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              border: "1px solid #2a3d2f",
-              borderRadius: 12,
-              backgroundColor: "#0b110d",
-              fontSize: 28,
-              color: "#3bf08b",
-            }}
+          <svg
+            width="52"
+            height="52"
+            viewBox="0 0 24 24"
+            fill="none"
+            style={{ border: "1px solid #2a3d2f", borderRadius: 12, backgroundColor: "#0b110d" }}
           >
-            ⌬
-          </div>
+            <path d="M6 2 C16 8, 8 16, 18 22" stroke="#3bf08b" strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M18 2 C8 8, 16 16, 6 22" stroke="#e6f1e8" strokeWidth="1.8" strokeLinecap="round" opacity="0.55" />
+            <path d="M9.6 6.4 H14.4" stroke="#e6f1e8" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
+            <path d="M8.2 12 H15.8" stroke="#e6f1e8" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
+            <path d="M9.6 17.6 H14.4" stroke="#e6f1e8" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
+          </svg>
           <div style={{ display: "flex", fontSize: 34, fontWeight: 600 }}>
             darwindesk<span style={{ color: "#3bf08b" }}>.eth</span>
           </div>

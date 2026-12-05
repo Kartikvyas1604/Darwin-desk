@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Dna } from "lucide-react";
+import { LogoMark } from "@/components/brand/logo";
 import { storeHealth } from "@/lib/server/store";
 
 const COLUMNS = [
@@ -41,7 +41,7 @@ export async function SiteFooter() {
           <div>
             <div className="flex items-center gap-2.5">
               <span className="grid size-7 place-items-center rounded-md border border-edge-strong bg-surface text-phosphor">
-                <Dna className="size-4" strokeWidth={1.75} aria-hidden />
+                <LogoMark className="size-4" />
               </span>
               <span className="font-display text-[15px] font-semibold tracking-tight">
                 darwindesk<span className="text-phosphor">.eth</span>
