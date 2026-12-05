@@ -7,7 +7,6 @@
  */
 import { createHash } from "node:crypto";
 import type {
-  AgentStatus,
   CoreAgent,
   HcsEventKind,
   HcsLedgerEvent,

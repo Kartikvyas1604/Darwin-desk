@@ -3,10 +3,10 @@ import { CtaLink } from "@/components/ui/cta";
 import { Badge } from "@/components/ui/badge";
 import { HeroKpis } from "@/components/landing/hero-kpis";
 import { FloorPreview } from "@/components/landing/floor-preview";
-import { computeFleetSnapshot, generateLedger } from "@/lib/fleet";
+import { getFleetDTO } from "@/lib/server/store";
 
 export function Hero() {
-  const snapshot = computeFleetSnapshot(generateLedger());
+  const fleet = getFleetDTO();
 
   return (
     <section className="relative overflow-hidden">
@@ -23,7 +23,7 @@ export function Hero() {
           <div className="max-w-2xl">
             <p className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-phosphor">
               <span className="pulse-dot size-1.5 rounded-full bg-phosphor text-phosphor" aria-hidden />
-              Live fleet · Epoch {snapshot.epoch}
+              Live fleet · Epoch {fleet.epoch}
             </p>
 
             <h1 className="mt-6 font-display text-[clamp(44px,7vw,80px)] font-bold leading-[0.98] tracking-[-0.03em]">
@@ -58,16 +58,16 @@ export function Hero() {
           </div>
 
           {/* The product, at a glance */}
-          <FloorPreview snapshot={snapshot} />
+          <FloorPreview fleet={fleet} />
         </div>
 
         {/* KPI strip */}
         <HeroKpis
-          netPnlMicroUsd={snapshot.totals.netPnlMicroUsd.toString()}
-          externalRevenueMicroUsd={snapshot.externalRevenueMicroUsd.toString()}
-          active={snapshot.agents.filter((s) => s.agent.status === "ACTIVE").length}
-          pruned={snapshot.agents.filter((s) => s.agent.status === "PRUNED").length}
-          stateHash={snapshot.stateHash}
+          netPnlMicroUsd={fleet.totals.netPnlMicroUsd}
+          externalRevenueMicroUsd={fleet.externalRevenueMicroUsd}
+          active={fleet.agents.filter((s) => s.agent.status === "ACTIVE").length}
+          pruned={fleet.agents.filter((s) => s.agent.status === "PRUNED").length}
+          stateHash={fleet.stateHash}
         />
 
         <p className="mt-8 hidden items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-ink-muted md:flex">

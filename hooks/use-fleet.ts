@@ -41,39 +41,42 @@ export function useFleet(intervalMs = 5000): FleetState {
   const [refreshing, setRefreshing] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
-  const load = useCallback(async (initial: boolean) => {
+  const startFetch = useCallback((initial: boolean) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    try {
-      const dto = await fetchFleet(controller.signal);
-      setData(dto);
-      setError(null);
-    } catch (err) {
-      if ((err as Error).name === "AbortError") return;
-      setError((err as Error).message || "Fleet API unreachable");
-    } finally {
-      if (initial) setLoading(false);
-      else setRefreshing(false);
-    }
+    fetchFleet(controller.signal)
+      .then((dto) => {
+        setData(dto);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        const e = err as Error;
+        if (e.name === "AbortError") return;
+        setError(e.message || "Fleet API unreachable");
+      })
+      .finally(() => {
+        if (initial) setLoading(false);
+        setRefreshing(false);
+      });
   }, []);
 
   const refresh = useCallback(() => {
     setRefreshing(true);
-    void load(false);
-  }, [load]);
+    startFetch(false);
+  }, [startFetch]);
 
   useEffect(() => {
-    void load(true);
+    startFetch(true);
     const id = setInterval(() => {
       setRefreshing(true);
-      void load(false);
+      startFetch(false);
     }, intervalMs);
     return () => {
       clearInterval(id);
       abortRef.current?.abort();
     };
-  }, [load, intervalMs]);
+  }, [startFetch, intervalMs]);
 
   return { data, error, loading, refreshing, refresh };
 }

@@ -481,6 +481,32 @@ export interface AgentSnapshotDTO {
   prune: boolean;
 }
 
+export interface DossierDTO {
+  agent: {
+    agentId: string;
+    ensName: string;
+    hederaAccountId: string;
+    evmAddress: string;
+    strategyType: StrategyType;
+    status: AgentStatus;
+    generation: number;
+    parent: string;
+    prunedEpoch: number | null;
+    spawnedEpoch: number;
+    maxSwapMicroUsd: string;
+    x402QuotePriceMicroUsd: string;
+    survivalFloorMicroUsd: string;
+  };
+  epoch: number;
+  netPnlMicroUsd: string;
+  grossRevenueMicroUsd: string;
+  totalCostMicroUsd: string;
+  marginBps: string;
+  stateHash: string;
+  ensRecords: string[];
+  events: EventDTO[];
+}
+
 export interface FleetDTO {
   epoch: number;
   stateHash: string;
@@ -653,6 +679,7 @@ export function getAgentDossierDTO(agentId: string) {
       generation: agent.generation,
       parent: agent.parent,
       prunedEpoch: agent.prunedEpoch ?? null,
+      spawnedEpoch: agent.spawnedEpoch,
       maxSwapMicroUsd: agent.maxSwapMicroUsd.toString(),
       x402QuotePriceMicroUsd: agent.x402QuotePriceMicroUsd.toString(),
       survivalFloorMicroUsd: agent.survivalFloorMicroUsd.toString(),

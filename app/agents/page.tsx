@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { FleetGrid } from "@/components/agents/fleet-grid";
 import { Badge } from "@/components/ui/badge";
-import { computeFleetSnapshot, generateLedger } from "@/lib/fleet";
+import { getFleetDTO } from "@/lib/server/store";
 
 export const metadata: Metadata = {
   title: "Fleet Directory",
@@ -11,7 +11,12 @@ export const metadata: Metadata = {
 };
 
 export default function AgentsPage() {
-  const snapshot = computeFleetSnapshot(generateLedger());
+  const fleet = getFleetDTO();
+  const active = fleet.agents.filter((s) => s.agent.status === "ACTIVE");
+  const pruned = fleet.agents.filter((s) => s.agent.status === "PRUNED");
+  const pending = active.filter(
+    (s) => BigInt(s.netPnlMicroUsd) < BigInt(s.agent.survivalFloorMicroUsd) || s.prune,
+  );
 
   return (
     <Section className="pt-12 md:pt-16">
@@ -22,20 +27,15 @@ export default function AgentsPage() {
           title="One namespace. Five agents. No mercy."
           lead="Each agent is an ENSv2 subname with its own Hedera account, strategy and survival floor. The ledger decides who stays."
         />
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <Badge tone="phosphor">{snapshot.agents.filter((s) => s.agent.status === "ACTIVE").length} active</Badge>
-          <Badge tone="pruned">{snapshot.agents.filter((s) => s.agent.status === "PRUNED").length} pruned</Badge>
-          <Badge>
-            {snapshot.agents.filter(
-              (s) => s.agent.status === "ACTIVE" && s.netPnlMicroUsd < s.agent.survivalFloorMicroUsd,
-            ).length}{" "}
-            pending verdict
-          </Badge>
+        <div className="flex gap-2">
+          <Badge tone="phosphor">{active.length} active</Badge>
+          <Badge tone="pruned">{pruned.length} pruned</Badge>
+          {pending.length > 0 && <Badge>{pending.length} pending verdict</Badge>}
         </div>
       </div>
 
       <div className="mt-10">
-        <FleetGrid snapshots={snapshot.agents} />
+        <FleetGrid snapshots={fleet.agents} />
       </div>
     </Section>
   );

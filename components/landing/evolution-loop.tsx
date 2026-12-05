@@ -1,4 +1,4 @@
-import { computeFleetSnapshot, generateLedger, shouldPrune, SURVIVAL_FLOOR } from "@/lib/fleet";
+import { getFleetDTO } from "@/lib/server/store";
 import { formatUsdcSigned } from "@/lib/format";
 import { Reveal } from "@/components/motion/reveal";
 import { Section, SectionHeading } from "@/components/ui/section";
@@ -31,13 +31,13 @@ const STEPS = [
 ] as const;
 
 export function EvolutionLoop() {
-  const snapshot = computeFleetSnapshot(generateLedger());
-  const failing = snapshot.agents.find((s) => shouldPrune(s) && s.agent.status === "ACTIVE");
-  const best = snapshot.agents
+  const fleet = getFleetDTO();
+  const failing = fleet.agents.find((s) => s.prune && s.agent.status === "ACTIVE");
+  const best = fleet.agents
     .filter((s) => s.agent.status === "ACTIVE")
-    .sort((a, b) => (a.netPnlMicroUsd > b.netPnlMicroUsd ? -1 : 1))[0];
+    .sort((a, b) => (BigInt(a.netPnlMicroUsd) > BigInt(b.netPnlMicroUsd) ? -1 : 1))[0];
   const zeroRevenue = failing
-    ? failing.grossRevenueMicroUsd === 0n && failing.totalCostMicroUsd > 0n
+    ? BigInt(failing.grossRevenueMicroUsd) === 0n && BigInt(failing.totalCostMicroUsd) > 0n
     : false;
 
   return (
@@ -85,28 +85,31 @@ export function EvolutionLoop() {
               Epoch verdict — computed, not negotiated
             </span>
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-phosphor">
-              epoch 12
+              epoch {fleet.epoch}
             </span>
           </div>
           <blockquote className="px-5 py-6 font-mono text-[13px] leading-relaxed text-ink-muted">
             <p>
               <span className="text-pruned">{failing?.agent.agentId ?? "scout-03"}</span> netPnl{" "}
-              <span className="text-pruned">{formatUsdcSigned(failing?.netPnlMicroUsd ?? -530_000n)}</span>
+              <span className="text-pruned">{formatUsdcSigned(BigInt(failing?.netPnlMicroUsd ?? -530_000n))}</span>
               {zeroRevenue ? (
                 <>
                   {" "}· zero revenue × 3 cycles → <span className="text-ink">PRUNE</span>
                 </>
               ) : (
                 <>
-                  {" "}below floor <span className="text-ink">{formatUsdcSigned(SURVIVAL_FLOOR)}</span> →{" "}
-                  <span className="text-ink">PRUNE</span>
+                  {" "}below floor{" "}
+                  <span className="text-ink">
+                    {formatUsdcSigned(BigInt(failing?.agent.survivalFloorMicroUsd ?? -500_000n))}
+                  </span>{" "}
+                  → <span className="text-ink">PRUNE</span>
                 </>
               )}
             </p>
             <p className="mt-2">
               <span className="text-phosphor">{best?.agent.agentId ?? "guard-01"}</span> netPnl{" "}
-              <span className="text-phosphor">{formatUsdcSigned(best?.netPnlMicroUsd ?? 2_910_000n)}</span>
-              margin <span className="text-phosphor">{best ? (Number(best.marginBps) / 100).toFixed(1) : "61.3"}%</span> →{" "}
+              <span className="text-phosphor">{formatUsdcSigned(BigInt(best?.netPnlMicroUsd ?? 2_910_000n))}</span>
+              margin <span className="text-phosphor">{best ? (Number(BigInt(best.marginBps)) / 100).toFixed(1) : "61.3"}%</span> →{" "}
               <span className="text-ink">SPAWN guard-05 (gen {(best?.agent.generation ?? 1) + 1})</span>
             </p>
           </blockquote>

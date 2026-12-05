@@ -7,14 +7,15 @@ import { cn } from "@/lib/cn";
 import { StatusBadge } from "@/components/ui/badge";
 import { EnsName, PnlValue } from "@/components/ui/ledger";
 import { Reveal } from "@/components/motion/reveal";
-import { STRATEGY_META, type AgentSnapshot } from "@/lib/fleet";
+import { STRATEGY_META } from "@/lib/fleet-meta";
 import { formatPercent, formatUsdcAbsolute } from "@/lib/format";
+import type { AgentSnapshotDTO } from "@/hooks/use-fleet";
 
 const FILTERS = ["all", "active", "pruned"] as const;
 type Filter = (typeof FILTERS)[number];
 
-/** Fleet directory — filterable grid of agent cards. */
-export function FleetGrid({ snapshots }: { snapshots: AgentSnapshot[] }) {
+/** Fleet directory — filterable grid of agent cards, driven by /api data. */
+export function FleetGrid({ snapshots }: { snapshots: AgentSnapshotDTO[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const rows = snapshots.filter((s) =>
     filter === "all" ? true : filter === "active" ? s.agent.status !== "PRUNED" : s.agent.status === "PRUNED",
@@ -63,7 +64,7 @@ export function FleetGrid({ snapshots }: { snapshots: AgentSnapshot[] }) {
   );
 }
 
-function AgentCard({ snapshot }: { snapshot: AgentSnapshot }) {
+function AgentCard({ snapshot }: { snapshot: AgentSnapshotDTO }) {
   const { agent } = snapshot;
   const pruned = agent.status === "PRUNED";
 
@@ -86,20 +87,23 @@ function AgentCard({ snapshot }: { snapshot: AgentSnapshot }) {
       </p>
 
       <div className="mt-5 flex items-baseline justify-between gap-3">
-        <PnlValue micros={snapshot.netPnlMicroUsd} context="detailed" className="text-xl font-semibold" />
+        <PnlValue micros={BigInt(snapshot.netPnlMicroUsd)} context="detailed" className="text-xl font-semibold" />
         <span className="font-mono text-[11px] text-ink-muted">
-          margin <span className={snapshot.marginBps >= 0n ? "text-phosphor" : "text-pruned"}>{formatPercent(snapshot.marginBps)}</span>
+          margin{" "}
+          <span className={BigInt(snapshot.marginBps) >= 0n ? "text-phosphor" : "text-pruned"}>
+            {formatPercent(BigInt(snapshot.marginBps))}
+          </span>
         </span>
       </div>
 
       <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-edge pt-4 font-mono text-[11px]">
         <div>
           <dt className="text-[9px] uppercase tracking-[0.12em] text-ink-muted">x402 price</dt>
-          <dd className="mt-1 text-ink">{formatUsdcAbsolute(agent.x402QuotePriceMicroUsd, "detailed")}</dd>
+          <dd className="mt-1 text-ink">{formatUsdcAbsolute(BigInt(agent.x402QuotePriceMicroUsd), "detailed")}</dd>
         </div>
         <div>
           <dt className="text-[9px] uppercase tracking-[0.12em] text-ink-muted">swap cap</dt>
-          <dd className="mt-1 text-ink">{formatUsdcAbsolute(agent.maxSwapMicroUsd, "compact")}</dd>
+          <dd className="mt-1 text-ink">{formatUsdcAbsolute(BigInt(agent.maxSwapMicroUsd), "compact")}</dd>
         </div>
         <div>
           <dt className="text-[9px] uppercase tracking-[0.12em] text-ink-muted">account</dt>

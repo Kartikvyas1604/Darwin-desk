@@ -18,7 +18,8 @@ interface Verdict {
   reason?: string;
 }
 
-function buildVerdict(scenario: Scenario, agent: AgentSnapshotDTO, nowSeconds: number): Verdict {
+function buildVerdict(scenario: Scenario, agent: AgentSnapshotDTO): Verdict {
+  const nowSeconds = Math.floor(Date.now() / 1000);
   const capMicro = BigInt(agent.agent.maxSwapMicroUsd);
   const capUsd = Number(capMicro) / 1_000_000;
   const requested = scenario === "overCap" ? capUsd * 2.4 : capUsd * 0.76;
@@ -57,7 +58,7 @@ export function GuardrailDemo({ agents }: { agents: AgentSnapshotDTO[] }) {
       setBusy(null);
       return;
     }
-    const verdict = buildVerdict(scenario, agent, Math.floor(Date.now() / 1000));
+    const verdict = buildVerdict(scenario, agent);
     setResults((prev) => [verdict, ...prev].slice(0, 4));
     setBusy(null);
   };

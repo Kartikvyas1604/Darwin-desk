@@ -3,25 +3,26 @@ import { Check, X, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { StatusBadge } from "@/components/ui/badge";
 import { formatUsdcSigned, formatUsdcAbsolute } from "@/lib/format";
-import type { FleetSnapshot } from "@/lib/fleet";
+import type { FleetDTO } from "@/lib/server/store";
 
 /**
  * FloorPreview — the homepage "product image": a framed miniature of the
  * Evolutionary Trading Floor (KPIs, ENSv2 tree, ledger, guardrail verdicts).
- * Server-rendered from the same deterministic snapshot as everything else,
- * linked to /floor so "look at the homepage → understand the product".
+ * Server-rendered from the same engine snapshot as everything else, linked
+ * to /floor so "look at the homepage → understand the product".
  */
-export function FloorPreview({ snapshot }: { snapshot: FleetSnapshot }) {
-  const active = snapshot.agents.filter((s) => s.agent.status === "ACTIVE" && s.netPnlMicroUsd >= s.agent.survivalFloorMicroUsd);
-  const failing = snapshot.agents.filter((s) => s.agent.status === "ACTIVE" && s.netPnlMicroUsd < s.agent.survivalFloorMicroUsd);
-  const pruned = snapshot.agents.filter((s) => s.agent.status === "PRUNED");
+export function FloorPreview({ fleet }: { fleet: FleetDTO }) {
+  const active = fleet.agents.filter(
+    (s) => s.agent.status === "ACTIVE" && BigInt(s.netPnlMicroUsd) >= BigInt(s.agent.survivalFloorMicroUsd),
+  );
+  const failing = fleet.agents.filter(
+    (s) => s.agent.status === "ACTIVE" && BigInt(s.netPnlMicroUsd) < BigInt(s.agent.survivalFloorMicroUsd),
+  );
+  const pruned = fleet.agents.filter((s) => s.agent.status === "PRUNED");
   const tree = [...active.slice(0, 3), ...failing, ...pruned].slice(0, 5);
-  const ledgerRows = [
-    { kind: "X402", agent: "guard-01", amount: snapshot.agents[0]!.netPnlMicroUsd > 0n ? 20_000n : -20_000n, tone: "phosphor" as const },
-    { kind: "DECIDE", agent: "maker-02", amount: 0n, tone: "evm" as const },
-    { kind: "INFER", agent: "scout-03", amount: -24_000n, tone: "amber" as const },
-    { kind: "DEFI", agent: "guard-04", amount: 180_000n, tone: "phosphor" as const },
-  ];
+  const ledgerRows = fleet.auditTrail
+    .filter((e) => e.kind !== "DECISION")
+    .slice(0, 4);
 
   return (
     <Link
@@ -47,13 +48,13 @@ export function FloorPreview({ snapshot }: { snapshot: FleetSnapshot }) {
         <div className="bg-surface px-3 py-2.5">
           <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-ink-muted">fleet net P&L</p>
           <p className="mt-0.5 font-mono text-[13px] font-semibold text-phosphor tabular-nums">
-            {formatUsdcSigned(snapshot.totals.netPnlMicroUsd, "detailed", 4)}
+            {formatUsdcSigned(BigInt(fleet.totals.netPnlMicroUsd), "detailed", 4)}
           </p>
         </div>
         <div className="bg-surface px-3 py-2.5">
           <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-ink-muted">x402 revenue</p>
           <p className="mt-0.5 font-mono text-[13px] font-semibold text-ink">
-            {formatUsdcAbsolute(snapshot.externalRevenueMicroUsd, "compact")}
+            {formatUsdcAbsolute(BigInt(fleet.externalRevenueMicroUsd), "compact")}
           </p>
         </div>
         <div className="bg-surface px-3 py-2.5">
@@ -75,7 +76,9 @@ export function FloorPreview({ snapshot }: { snapshot: FleetSnapshot }) {
           <ul className="mt-2 space-y-1.5 border-l border-edge pl-2">
             {tree.map((s) => {
               const isPruned = s.agent.status === "PRUNED";
-              const isFailing = s.agent.status === "ACTIVE" && s.netPnlMicroUsd < s.agent.survivalFloorMicroUsd;
+              const isFailing =
+                s.agent.status === "ACTIVE" &&
+                BigInt(s.netPnlMicroUsd) < BigInt(s.agent.survivalFloorMicroUsd);
               return (
                 <li key={s.agent.agentId} className="flex items-center justify-between gap-2">
                   <span
@@ -105,28 +108,43 @@ export function FloorPreview({ snapshot }: { snapshot: FleetSnapshot }) {
             HCS ledger · live
           </p>
           <ul className="mt-2 space-y-1.5">
-            {ledgerRows.map((row, i) => (
-              <li key={i} className="flex items-center justify-between gap-2 font-mono text-[9px]">
-                <span className="flex items-center gap-1.5">
+            {ledgerRows.map((e) => (
+              <li key={`${e.seq}-${e.txRef}`} className="flex items-center justify-between gap-2 font-mono text-[9px]">
+                <span className="flex min-w-0 items-center gap-1.5">
                   <span
                     className={cn(
-                      "rounded border px-1 py-px text-[8px]",
-                      row.tone === "phosphor" && "border-phosphor/40 text-phosphor",
-                      row.tone === "amber" && "border-amber/40 text-amber",
-                      row.tone === "evm" && "border-evm/40 text-evm",
+                      "shrink-0 rounded border px-1 py-px text-[8px]",
+                      (e.kind === "REVENUE_X402" || e.kind === "REVENUE_DEFI") && "border-phosphor/40 text-phosphor",
+                      (e.kind === "COST_INFERENCE" || e.kind === "COST_GAS") && "border-amber/40 text-amber",
+                      e.kind === "EVOLUTION_PRUNE" && "border-pruned/40 text-pruned",
+                      e.kind === "EVOLUTION_SPAWN" && "border-phosphor/40 text-phosphor",
                     )}
                   >
-                    {row.kind}
+                    {e.kind === "REVENUE_X402"
+                      ? "X402"
+                      : e.kind === "REVENUE_DEFI"
+                        ? "DEFI"
+                        : e.kind === "COST_INFERENCE"
+                          ? "INFER"
+                          : e.kind === "COST_GAS"
+                            ? "GAS"
+                            : e.kind === "EVOLUTION_PRUNE"
+                              ? "PRUNE"
+                              : "SPAWN"}
                   </span>
-                  <span className="truncate text-ink-muted">{row.agent}</span>
+                  <span className="truncate text-ink-muted">{e.agentId}</span>
                 </span>
                 <span
                   className={cn(
-                    "tabular-nums",
-                    row.amount === 0n ? "text-ink-muted" : row.amount > 0n ? "text-phosphor" : "text-amber",
+                    "shrink-0 tabular-nums",
+                    BigInt(e.amountMicroUsd) === 0n
+                      ? "text-ink-muted"
+                      : BigInt(e.amountMicroUsd) > 0n
+                        ? "text-phosphor"
+                        : "text-amber",
                   )}
                 >
-                  {formatUsdcSigned(row.amount, "compact")}
+                  {formatUsdcSigned(BigInt(e.amountMicroUsd), "compact")}
                 </span>
               </li>
             ))}

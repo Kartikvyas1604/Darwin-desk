@@ -11,7 +11,8 @@ import {
   ExplorerLink,
   PnlValue,
 } from "@/components/ui/ledger";
-import { ensRecordsFor, STRATEGY_META, type AgentState, type AgentSnapshot, type HcsLedgerEvent } from "@/lib/fleet";
+import { STRATEGY_META } from "@/lib/fleet-meta";
+import type { DossierDTO } from "@/lib/server/store";
 import {
   formatPercent,
   formatUsdcAbsolute,
@@ -21,26 +22,19 @@ import {
 
 const STATE_MACHINE = ["SPAWNED", "ACTIVE", "PAUSED", "PRUNED"] as const;
 
-/** Agent dossier — identity, P&L, ENSv2 records, lifecycle, decision trace. */
-export function AgentDossier({
-  agent,
-  snapshot,
-  events,
-  epoch,
-}: {
-  agent: AgentState;
-  snapshot: AgentSnapshot;
-  events: HcsLedgerEvent[];
-  epoch: number;
-}) {
+/** Agent dossier — identity, epoch P&L, ENSv2 records, lifecycle, decision trace. */
+export function AgentDossier({ dossier }: { dossier: DossierDTO }) {
+  const { agent, epoch } = dossier;
   const pruned = agent.status === "PRUNED";
-  const belowFloor = snapshot.netPnlMicroUsd < agent.survivalFloorMicroUsd;
-  const records = ensRecordsFor(agent);
+  const netPnl = BigInt(dossier.netPnlMicroUsd);
+  const belowFloor = netPnl < BigInt(agent.survivalFloorMicroUsd);
   const currentState =
-    pruned ? "PRUNED" : snapshot.netPnlMicroUsd < agent.survivalFloorMicroUsd ? "PAUSED" : "ACTIVE";
+    pruned ? "PRUNED" : belowFloor ? "PAUSED" : "ACTIVE";
   const strategy = STRATEGY_META[agent.strategyType];
-  const decisionTrace = events.filter((e) => e.kind === "DECISION" || e.kind.startsWith("EVOLUTION")).slice(0, 6);
-  const priceUsd = Number(agent.x402QuotePriceMicroUsd) / 1_000_000;
+  const decisionTrace = dossier.events
+    .filter((e) => e.kind === "DECISION" || e.kind.startsWith("EVOLUTION"))
+    .slice(0, 6);
+  const priceUsd = Number(BigInt(agent.x402QuotePriceMicroUsd)) / 1_000_000;
 
   return (
     <div>
@@ -74,9 +68,12 @@ export function AgentDossier({
             <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
               Net P&L · epoch {epoch}
             </p>
-            <PnlValue micros={snapshot.netPnlMicroUsd} className="mt-1.5 block text-3xl font-semibold" />
+            <PnlValue micros={netPnl} className="mt-1.5 block text-3xl font-semibold" />
             <p className="mt-1 font-mono text-[11px] text-ink-muted">
-              margin <span className={snapshot.marginBps >= 0n ? "text-phosphor" : "text-pruned"}>{formatPercent(snapshot.marginBps)}</span>
+              margin{" "}
+              <span className={BigInt(dossier.marginBps) >= 0n ? "text-phosphor" : "text-pruned"}>
+                {formatPercent(BigInt(dossier.marginBps))}
+              </span>
             </p>
           </div>
         </header>
@@ -116,9 +113,9 @@ export function AgentDossier({
             <div className="border-t border-edge px-4 py-3.5">
               <dl className="grid grid-cols-2 gap-3 font-mono text-[11px] sm:grid-cols-4">
                 <Cell label="spawned" value={`epoch ${agent.spawnedEpoch}`} />
-                <Cell label="survival floor" value={formatUsdcAbsolute(agent.survivalFloorMicroUsd)} />
-                <Cell label="revenue" value={formatUsdcAbsolute(snapshot.grossRevenueMicroUsd)} />
-                <Cell label="cost" value={`−${formatUsdcAbsolute(snapshot.totalCostMicroUsd)}`} />
+                <Cell label="survival floor" value={formatUsdcAbsolute(BigInt(agent.survivalFloorMicroUsd))} />
+                <Cell label="revenue" value={formatUsdcAbsolute(BigInt(dossier.grossRevenueMicroUsd))} />
+                <Cell label="cost" value={`−${formatUsdcAbsolute(BigInt(dossier.totalCostMicroUsd))}`} />
               </dl>
             </div>
           </Panel>
@@ -127,7 +124,7 @@ export function AgentDossier({
         <Reveal delay={0.1}>
           <Panel kicker="ENSv2 records" title="ENSIP-25 · 26 · 31" actions={<NetworkBadge network="SEPOLIA" />}>
             <ul className="flex flex-col gap-2.5 p-4">
-              {[records.agentRegistration, records.context, records.endpointMcp, records.paymentPrefs].map((rec) => (
+              {dossier.ensRecords.map((rec) => (
                 <li
                   key={rec}
                   className="flex items-start justify-between gap-3 rounded-md border border-edge bg-base px-3 py-2.5"
@@ -199,10 +196,10 @@ export function AgentDossier({
                     quote. No API key, no subscription — the receipt lands in HCS as{" "}
                     <span className="font-mono text-ink">REVENUE_X402</span>.
                   </p>
-    <CtaLink href="/floor" variant="ghost" size="sm" className="self-start">
-      Try it on the floor
-      <ExternalLink className="size-3.5" aria-hidden />
-    </CtaLink>
+                  <CtaLink href="/floor" variant="ghost" size="sm" className="self-start">
+                    Try it on the floor
+                    <ExternalLink className="size-3.5" aria-hidden />
+                  </CtaLink>
                 </>
               )}
             </div>
