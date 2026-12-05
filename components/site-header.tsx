@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Menu, X, Dna } from "lucide-react";
+import { WalletButton } from "@/components/wallet/wallet-button";
 
 const NAV = [
   { href: "/floor", label: "Trading Floor" },
@@ -64,6 +65,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-3">
+          <WalletButton />
           <span className="hidden items-center gap-2 rounded-full border border-edge bg-surface px-3 py-1 text-[11px] font-medium text-ink-muted lg:inline-flex">
             <span className="pulse-dot size-1.5 rounded-full bg-phosphor text-phosphor" aria-hidden />
             Fleet live
