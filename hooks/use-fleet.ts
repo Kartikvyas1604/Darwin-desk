@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { EventDTO, FleetDTO } from "@/lib/server/store";
+import type { AgentSnapshotDTO, EventDTO, FleetDTO } from "@/lib/server/store";
 
 /**
  * Fleet data client — polls /api/fleet and keeps the last good snapshot on
@@ -9,7 +9,7 @@ import type { EventDTO, FleetDTO } from "@/lib/server/store";
  * bundled: everything arrives from the backend engine.
  */
 
-export type { EventDTO, FleetDTO };
+export type { EventDTO, FleetDTO, AgentSnapshotDTO };
 
 export interface FleetState {
   data: FleetDTO | null;
@@ -45,8 +45,6 @@ export function useFleet(intervalMs = 5000): FleetState {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    if (initial) setLoading(true);
-    else setRefreshing(true);
     try {
       const dto = await fetchFleet(controller.signal);
       setData(dto);
@@ -56,17 +54,21 @@ export function useFleet(intervalMs = 5000): FleetState {
       setError((err as Error).message || "Fleet API unreachable");
     } finally {
       if (initial) setLoading(false);
-      setRefreshing(false);
+      else setRefreshing(false);
     }
   }, []);
 
   const refresh = useCallback(() => {
+    setRefreshing(true);
     void load(false);
   }, [load]);
 
   useEffect(() => {
     void load(true);
-    const id = setInterval(() => void load(false), intervalMs);
+    const id = setInterval(() => {
+      setRefreshing(true);
+      void load(false);
+    }, intervalMs);
     return () => {
       clearInterval(id);
       abortRef.current?.abort();

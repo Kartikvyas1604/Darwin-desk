@@ -5,28 +5,26 @@ import { ArrowUpRight } from "lucide-react";
 import { StatusBadge } from "@/components/ui/badge";
 import { CtaButton, CtaLink } from "@/components/ui/cta";
 import { EnsName, PnlValue } from "@/components/ui/ledger";
-import { STRATEGY_META, type AgentState, type AgentSnapshot } from "@/lib/fleet";
+import { STRATEGY_META } from "@/lib/fleet-meta";
 import { cn } from "@/lib/cn";
 import { formatUsdcAbsolute } from "@/lib/format";
-
+import type { AgentSnapshotDTO, FleetDTO } from "@/hooks/use-fleet";
 /**
  * ENSv2 fleet tree — the identity panel. Clean rows + a compact summary for
  * the selected agent; full ENSIP-25/26/31 records live on the dossier page.
  */
 export function FleetTree({
-  agents,
-  snapshots,
+  fleet,
   selectedId,
   onSelect,
   onHire,
 }: {
-  agents: AgentState[];
-  snapshots: Map<string, AgentSnapshot>;
+  fleet: FleetDTO;
   selectedId: string;
   onSelect: (id: string) => void;
   onHire?: (id: string) => void;
 }) {
-  const selected = agents.find((a) => a.agentId === selectedId);
+  const selected = fleet.agents.find((s) => s.agent.agentId === selectedId);
 
   return (
     <div className="flex flex-col">
@@ -43,20 +41,18 @@ export function FleetTree({
 
       {/* Children */}
       <ul className="border-t border-edge">
-        {agents.map((agent) => {
-          const isPruned = agent.status === "PRUNED";
-          const isSelected = agent.agentId === selectedId;
+        {fleet.agents.map((snapshot) => {
+          const isPruned = snapshot.agent.status === "PRUNED";
+          const isSelected = snapshot.agent.agentId === selectedId;
           return (
-            <li key={`${agent.agentId}-${agent.generation}`}>
+            <li key={`${snapshot.agent.agentId}-${snapshot.agent.generation}`}>
               <button
                 type="button"
-                onClick={() => onSelect(agent.agentId)}
+                onClick={() => onSelect(snapshot.agent.agentId)}
                 aria-current={isSelected ? "true" : undefined}
                 className={cn(
-                  "flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors duration-100 hover:bg-elevated",
+                  "flex w-full items-center gap-3 border-b border-edge px-4 py-3.5 text-left transition-colors duration-100 hover:bg-elevated",
                   isSelected && "bg-elevated",
-                  agent.agentId !== selectedId && "border-b border-edge",
-                  isSelected && "border-b border-edge",
                 )}
               >
                 <span
@@ -67,12 +63,12 @@ export function FleetTree({
                   aria-hidden
                 />
                 <EnsName
-                  name={agent.ensName}
+                  name={snapshot.agent.ensName}
                   strikethrough={isPruned}
                   className={cn("truncate text-[13px]", isSelected && !isPruned && "text-phosphor")}
                 />
                 <span className="ml-auto shrink-0 font-mono text-[9px] text-ink-muted">
-                  gen {agent.generation}
+                  gen {snapshot.agent.generation}
                 </span>
               </button>
             </li>
@@ -82,28 +78,23 @@ export function FleetTree({
 
       {/* Selected agent — compact summary */}
       {selected && (
-        <SelectedSummary
-          agent={selected}
-          snapshot={snapshots.get(selected.agentId)}
-          onHire={onHire}
-        />
+        <SelectedSummary snapshot={selected} onHire={onHire} />
       )}
     </div>
   );
 }
 
 function SelectedSummary({
-  agent,
   snapshot,
   onHire,
 }: {
-  agent: AgentState;
-  snapshot?: AgentSnapshot;
+  snapshot: AgentSnapshotDTO;
   onHire?: (id: string) => void;
 }) {
   const [hireState, setHireState] = useState<"idle" | "pricing" | "paid">("idle");
+  const { agent } = snapshot;
   const pruned = agent.status === "PRUNED";
-  const priceUsd = Number(agent.x402QuotePriceMicroUsd) / 1_000_000;
+  const priceUsd = Number(BigInt(agent.x402QuotePriceMicroUsd)) / 1_000_000;
 
   const hire = () => {
     if (pruned || hireState !== "idle") return;
@@ -124,7 +115,7 @@ function SelectedSummary({
       <div className="mt-3.5 grid grid-cols-2 gap-3">
         <div>
           <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink-muted">net P&L</p>
-          <PnlValue micros={snapshot?.netPnlMicroUsd} className="mt-1 block text-[15px] font-semibold" />
+          <PnlValue micros={BigInt(snapshot.netPnlMicroUsd)} className="mt-1 block text-[15px] font-semibold" />
         </div>
         <div>
           <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink-muted">x402 price</p>
@@ -145,7 +136,7 @@ function SelectedSummary({
           </p>
         ) : (
           <CtaButton size="sm" onClick={hire} aria-busy={hireState === "pricing"} disabled={hireState === "pricing"}>
-            {hireState === "pricing" ? "Requesting…" : `Hire via x402`}
+            {hireState === "pricing" ? "Requesting…" : "Hire via x402"}
           </CtaButton>
         )}
         <CtaLink href={`/agents/${agent.agentId}`} variant="outline" size="sm" className="ml-auto">
@@ -157,7 +148,7 @@ function SelectedSummary({
         ENSIP-25/26/31 records resolve on the dossier.
       </p>
       <p className="mt-1 font-mono text-[9px] text-ink-muted">
-        {agent.hederaAccountId} · cap {formatUsdcAbsolute(agent.maxSwapMicroUsd, "compact")}
+        {agent.hederaAccountId} · cap {formatUsdcAbsolute(BigInt(agent.maxSwapMicroUsd), "compact")}
       </p>
     </div>
   );

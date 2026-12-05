@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { runEpoch } from "@/lib/server/store";
 
 /**
  * Evolution epoch trigger (spec FR-08). Requires the X-ADMIN-KEY header to
  * match ADMIN_API_KEY. The server computes the deterministic verdict and
- * applies it — prune sweeps, spawn mints — then returns the new state hash.
- * Rate limiting is handled at the proxy/deploy layer.
+ * applies it — prune sweeps, spawn mints — then returns the new state hash
+ * and revalidates the cached pages that read the store.
  */
 export async function POST(req: Request) {
   const adminKey =
@@ -16,6 +17,7 @@ export async function POST(req: Request) {
     const status = result.reason === "admin_key_not_configured" ? 503 : 401;
     return NextResponse.json(
       {
+        ok: false,
         error: result.reason,
         detail:
           result.reason === "admin_key_not_configured"
@@ -25,5 +27,6 @@ export async function POST(req: Request) {
       { status },
     );
   }
+  revalidatePath("/", "layout");
   return NextResponse.json(result, { headers: { "cache-control": "no-store" } });
 }

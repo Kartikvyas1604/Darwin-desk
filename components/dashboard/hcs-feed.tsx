@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
 import { EnsName, PnlValue } from "@/components/ui/ledger";
 import { formatUtc } from "@/lib/format";
-import type { HcsLedgerEvent } from "@/lib/fleet";
+import type { EventDTO } from "@/hooks/use-fleet";
 
 const KIND_TONE: Record<string, string> = {
   REVENUE_X402: "border-phosphor/40 text-phosphor",
@@ -32,7 +32,7 @@ export function HcsFeed({
   topicId,
   className,
 }: {
-  events: HcsLedgerEvent[];
+  events: EventDTO[];
   topicId: string;
   className?: string;
 }) {

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Panel } from "@/components/ui/panel";
 import { StatusBadge } from "@/components/ui/badge";
+import { CtaButton } from "@/components/ui/cta";
 import { cn } from "@/lib/cn";
 import { KpiBar } from "@/components/dashboard/kpi-bar";
 import { FleetTree } from "@/components/dashboard/fleet-tree";
@@ -10,9 +11,7 @@ import { PnlLedger } from "@/components/dashboard/pnl-ledger";
 import { HcsFeed } from "@/components/dashboard/hcs-feed";
 import { GuardrailDemo } from "@/components/dashboard/guardrail-demo";
 import { EvolutionControls } from "@/components/dashboard/evolution-controls";
-import { useFleet } from "@/hooks/use-fleet";
-
-const HCS_TOPIC = "0.0.6548891";
+import { useFleet, type FleetDTO } from "@/hooks/use-fleet";
 
 const TABS = [
   { id: "ledger", label: "P&L ledger" },
@@ -24,19 +23,14 @@ type TabId = (typeof TABS)[number]["id"];
 
 /**
  * Evolutionary Trading Floor — calm layout: 4 KPIs, the fleet tree, one
- * tabbed activity panel, and a slim epoch strip. Progressive disclosure:
- * everything dense is one click away, nothing fights for attention.
+ * tabbed activity panel, and a slim epoch strip. All data comes from
+ * /api/fleet; the page ships loading, error and empty states.
  */
 export function TradingFloor() {
   const fleet = useFleet();
   const [selectedId, setSelectedId] = useState("guard-01");
   const [tab, setTab] = useState<TabId>("ledger");
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
-
-  const activeCount = fleet.agents.filter((a) => a.status === "ACTIVE").length;
-  const prunedCount = fleet.agents.filter((a) => a.status === "PRUNED").length;
-  const decisionCount = fleet.snapshot.agents.reduce((n, s) => n + s.decisionCount, 0);
-  const snapshots = new Map(fleet.snapshot.agents.map((s) => [s.agent.agentId, s]));
 
   // Roving focus: ArrowLeft/ArrowRight moves between tabs.
   const onTabKeyDown = (e: React.KeyboardEvent) => {
@@ -48,6 +42,86 @@ export function TradingFloor() {
     setTab(nextTab.id);
     tabRefs.current[nextTab.id]?.focus();
   };
+
+  if (fleet.loading && !fleet.data) {
+    return <FloorSkeleton />;
+  }
+
+  if (fleet.error && !fleet.data) {
+    return (
+      <div className="mx-auto w-full max-w-7xl px-4 py-8 md:px-6 lg:px-8">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-pruned/30 bg-pruned/5 px-6 py-20 text-center">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-pruned">
+            Fleet API unreachable
+          </p>
+          <p className="max-w-md text-[13px] text-ink-muted">{fleet.error}</p>
+          <CtaButton size="sm" onClick={fleet.refresh}>
+            Retry
+          </CtaButton>
+        </div>
+      </div>
+    );
+  }
+
+  if (!fleet.data) {
+    return <FloorSkeleton />;
+  }
+
+  return (
+    <TradingFloorContent
+      fleet={fleet.data}
+      refreshing={fleet.refreshing}
+      onRefresh={fleet.refresh}
+      selectedId={selectedId}
+      onSelect={setSelectedId}
+      tab={tab}
+      setTab={setTab}
+      tabRefs={tabRefs}
+      onTabKeyDown={onTabKeyDown}
+    />
+  );
+}
+
+function FloorSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 md:px-6 lg:px-8" aria-busy="true" aria-label="Loading the trading floor">
+      <div className="mb-6 h-16 animate-pulse rounded-lg bg-surface" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="h-32 animate-pulse rounded-lg bg-surface" />
+        ))}
+      </div>
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(300px,340px)_1fr]">
+        <div className="h-[560px] animate-pulse rounded-lg bg-surface" />
+        <div className="h-[560px] animate-pulse rounded-lg bg-surface" />
+      </div>
+      <div className="mt-5 h-20 animate-pulse rounded-lg bg-surface" />
+    </div>
+  );
+}
+
+function TradingFloorContent({
+  fleet,
+  refreshing,
+  onRefresh,
+  selectedId,
+  onSelect,
+  tab,
+  setTab,
+  tabRefs,
+  onTabKeyDown,
+}: {
+  fleet: FleetDTO;
+  refreshing: boolean;
+  onRefresh: () => void;
+  selectedId: string;
+  onSelect: (id: string) => void;
+  tab: TabId;
+  setTab: (t: TabId) => void;
+  tabRefs: React.RefObject<Partial<Record<TabId, HTMLButtonElement | null>>>;
+  onTabKeyDown: (e: React.KeyboardEvent) => void;
+}) {
+  const decisionCount = fleet.agents.reduce((n, s) => n + s.decisionCount, 0);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8 md:px-6 lg:px-8">
@@ -61,35 +135,35 @@ export function TradingFloor() {
             to its explorer transaction.
           </p>
         </div>
-        <StatusBadge status="ACTIVE" pulse className="text-[11px]" />
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onRefresh}
+            className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted transition-colors duration-100 hover:text-ink"
+            aria-label="Refresh fleet data"
+          >
+            {refreshing ? "syncing…" : "synced"}
+          </button>
+          <StatusBadge status="ACTIVE" pulse className="text-[11px]" />
+        </div>
       </header>
 
-      <KpiBar
-        snapshot={fleet.snapshot}
-        epoch={fleet.epoch}
-        activeCount={activeCount}
-        prunedCount={prunedCount}
-        decisionCount={decisionCount}
-      />
+      <KpiBar fleet={fleet} decisionCount={decisionCount} />
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(300px,340px)_1fr]">
         {/* Fleet identity */}
         <Panel kicker="ENSv2" title="Fleet" bodyClassName="flex flex-col">
           <FleetTree
-            agents={fleet.agents}
-            snapshots={snapshots}
+            fleet={fleet}
             selectedId={selectedId}
-            onSelect={setSelectedId}
-            onHire={fleet.settleX402Hire}
+            onSelect={onSelect}
           />
         </Panel>
 
         {/* One tabbed activity panel */}
         <Panel
           kicker="Activity"
-          title={
-            <span className="sr-only">Fleet activity</span>
-          }
+          title={<span className="sr-only">Fleet activity</span>}
           bodyClassName="flex flex-col min-h-[560px]"
           actions={
             <div
@@ -130,7 +204,7 @@ export function TradingFloor() {
             hidden={tab !== "ledger"}
             className={cn("min-h-0 flex-1 flex-col", tab === "ledger" ? "flex" : "hidden")}
           >
-            <PnlLedger events={fleet.events} className="h-full" />
+            <PnlLedger events={sortEvents(fleet)} className="h-full" />
           </div>
           <div
             id="floor-tab-hcs"
@@ -139,24 +213,29 @@ export function TradingFloor() {
             hidden={tab !== "hcs"}
             className={cn("min-h-0 flex-1 flex-col", tab === "hcs" ? "flex" : "hidden")}
           >
-            <HcsFeed events={fleet.events} topicId={HCS_TOPIC} className="h-full" />
+            <HcsFeed events={sortEvents(fleet)} topicId={fleet.topicId} className="h-full" />
           </div>
           <div
             id="floor-tab-guardrail"
             role="tabpanel"
-            aria-label="Guardrail demo"
+            aria-label="Guardrail policy simulator"
             hidden={tab !== "guardrail"}
             className={cn("min-h-0 flex-1", tab === "guardrail" ? "flex flex-col" : "hidden")}
           >
-            <GuardrailDemo agents={fleet.agents} onRun={fleet.runGuardrailSwap} />
+            <GuardrailDemo agents={fleet.agents} />
           </div>
         </Panel>
       </div>
 
       {/* Epoch strip */}
       <Panel kicker="Evolution engine" className="mt-5">
-        <EvolutionControls onRunEpoch={fleet.runEpoch} />
+        <EvolutionControls onSettled={onRefresh} />
       </Panel>
     </div>
   );
+}
+
+function sortEvents(fleet: FleetDTO) {
+  // The API returns the audit trail; the UI only needs the freshest slice, newest first.
+  return fleet.auditTrail ?? [];
 }

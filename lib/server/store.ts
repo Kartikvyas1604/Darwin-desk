@@ -5,7 +5,6 @@ import {
   decideEvolution,
   dedupeByTxRef,
   type EvolutionDecision,
-  type PnlContext,
   sha256Hex,
 } from "@/lib/engine/pnl";
 import type {
@@ -494,6 +493,8 @@ export interface FleetDTO {
     netPnlMicroUsd: string;
   };
   externalRevenueMicroUsd: string;
+  /** Newest-first audit trail for the ledger + HCS feed views. */
+  auditTrail: EventDTO[];
 }
 
 export interface EventDTO {
@@ -599,6 +600,10 @@ export function getFleetDTO(): FleetDTO {
       netPnlMicroUsd: snapshot.totals.netPnlMicroUsd.toString(),
     },
     externalRevenueMicroUsd: externalRevenueMicroUsd.toString(),
+    auditTrail: dedupeByTxRef(allEvents())
+      .sort((a, b) => b.ts - a.ts || b.seq - a.seq)
+      .slice(0, 120)
+      .map(toEventDTO),
   };
 }
 

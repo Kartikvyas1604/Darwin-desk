@@ -3,20 +3,17 @@
 import { useState } from "react";
 import { CtaButton } from "@/components/ui/cta";
 import { EnsName } from "@/components/ui/ledger";
-import type { EpochResult } from "@/hooks/use-fleet";
+import type { EpochRunResponse } from "@/lib/api-types";
 
 /**
- * Evolution epoch trigger — one calm strip. Admin-gated; the key field is
- * type=password per the spec's threat model note.
+ * Evolution epoch trigger — one calm strip. Calls POST /api/evolution/run
+ * with the admin key; the server computes the deterministic verdict.
+ * Server-side errors (unauthorized / not configured) surface inline.
  */
-export function EvolutionControls({
-  onRunEpoch,
-}: {
-  onRunEpoch: () => EpochResult;
-}) {
+export function EvolutionControls({ onSettled }: { onSettled?: () => void }) {
   const [adminKey, setAdminKey] = useState("");
   const [running, setRunning] = useState(false);
-  const [verdict, setVerdict] = useState<EpochResult | null>(null);
+  const [verdict, setVerdict] = useState<EpochRunResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const run = async () => {
@@ -26,9 +23,24 @@ export function EvolutionControls({
       return;
     }
     setRunning(true);
-    await new Promise((r) => setTimeout(r, 1600));
-    setVerdict(onRunEpoch());
-    setRunning(false);
+    try {
+      const res = await fetch("/api/evolution/run", {
+        method: "POST",
+        headers: { "x-admin-key": adminKey },
+      });
+      const body = (await res.json()) as EpochRunResponse | { error: string; detail?: string };
+      if (!res.ok) {
+        const errBody = body as { error: string; detail?: string };
+        setError(errBody.detail ?? errBody.error ?? `Epoch run failed (${res.status})`);
+      } else {
+        setVerdict(body as EpochRunResponse);
+        onSettled?.();
+      }
+    } catch {
+      setError("Evolution API unreachable — check the server and retry.");
+    } finally {
+      setRunning(false);
+    }
   };
 
   return (
@@ -68,7 +80,7 @@ export function EvolutionControls({
           className="w-full rounded-md border border-edge bg-elevated/60 px-3.5 py-2.5 font-mono text-[11px] leading-relaxed"
         >
           <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-muted">
-            Epoch verdict ·{" "}
+            Epoch {verdict.epoch} verdict ·{" "}
           </span>
           {verdict.pruned && (
             <span className="text-pruned">

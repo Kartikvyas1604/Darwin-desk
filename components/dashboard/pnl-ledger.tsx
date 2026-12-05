@@ -4,9 +4,9 @@ import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { EnsName, ExplorerLink, PnlValue } from "@/components/ui/ledger";
 import { formatUtc, truncateMid } from "@/lib/format";
-import type { HcsLedgerEvent, LedgerKind } from "@/lib/fleet";
+import type { EventDTO } from "@/hooks/use-fleet";
 
-const KIND_TONE: Record<LedgerKind, string> = {
+const KIND_TONE: Record<string, string> = {
   REVENUE_X402: "text-phosphor",
   REVENUE_DEFI: "text-phosphor",
   COST_INFERENCE: "text-amber",
@@ -16,7 +16,7 @@ const KIND_TONE: Record<LedgerKind, string> = {
   EVOLUTION_SPAWN: "text-phosphor",
 };
 
-const KIND_LABEL: Record<LedgerKind, string> = {
+const KIND_LABEL: Record<string, string> = {
   REVENUE_X402: "X402",
   REVENUE_DEFI: "DEFI",
   COST_INFERENCE: "INFER",
@@ -35,7 +35,7 @@ const FILTERS = [
 
 type FilterKey = (typeof FILTERS)[number]["key"];
 
-function matches(filter: FilterKey, e: HcsLedgerEvent): boolean {
+function matches(filter: FilterKey, e: EventDTO): boolean {
   if (filter === "revenue") return e.kind === "REVENUE_X402" || e.kind === "REVENUE_DEFI";
   if (filter === "costs") return e.kind === "COST_INFERENCE" || e.kind === "COST_GAS";
   if (filter === "decisions") return e.kind === "DECISION" || e.kind.startsWith("EVOLUTION");
@@ -47,7 +47,7 @@ export function PnlLedger({
   events,
   className,
 }: {
-  events: HcsLedgerEvent[];
+  events: EventDTO[];
   className?: string;
 }) {
   const [filter, setFilter] = useState<FilterKey>("all");
@@ -87,7 +87,7 @@ export function PnlLedger({
               <li
                 key={`${e.seq}-${e.ts}-${e.txRef}`}
                 title={e.note}
-                className="group grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 transition-colors duration-100 hover:bg-elevated/70"
+                className="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 transition-colors duration-100 hover:bg-elevated/70"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <span className={cn("w-14 shrink-0 font-mono text-[10px] font-semibold tracking-[0.1em]", KIND_TONE[e.kind])}>

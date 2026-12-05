@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { quoteBody, quoteRequirements } from "@/lib/server/store";
+import { quoteRequirements } from "@/lib/server/store";
 
 /**
  * x402 risk-quote endpoint (spec FR-03). Without a valid X-PAYMENT header it
