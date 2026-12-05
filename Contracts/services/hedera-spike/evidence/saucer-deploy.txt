@@ -1,0 +1,845 @@
+<html
+  lang="en"
+  class="dark"
+  data-banner-state="visible"
+  data-assistant-state="closed"
+  data-page-mode="none"
+  data-current-path="/"
+>
+Contract deployments - SaucerSwap
+(function(c){var P=c.primary,F=c.fallbacks,found,probes={},checks={},down,reported;window.__mintAssets=P;function owned(el){return !el.closest('#root')&&!el.hasAttribute('data-precedence')}function type(r){return (r.headers.get('content-type')||'').toLowerCase()}function fits(r,rest){var t=type(r),f=rest.split('?')[0];return r.ok&&(/\.css$/.test(f)?t.indexOf('text/css')>=0:/\.m?js$/.test(f)?/javascript|ecmascript/.test(t):t.indexOf('text/html')
+=0)},function(){return false}).then(function(yes){if(yes)down=true;else delete checks[rest];return yes}))}function adopt(b){found=b;window.__mintAssets=b;var s=document.querySelectorAll('style');for(var i=0;i
+=0)s[i].textContent=s[i].textContent.split(P).join(b);var l=document.querySelectorAll('link[href^="'+P+'"]');for(var j=0;j
+!function(){var b="";
+function a(p){if(p==null)return"/";p=""+p;if(""===p)return"/";return"/"===p.charAt(0)?p:"/"+p}
+function u(p){if(p==null)return p;p=""+p;if(!p||p.charAt(p.length-1)==="/")return p.slice(0,-1);return p}
+function i(p){if(p==null)return p;p=""+p;if(6<=p.length&&p.substring(p.length-6)==="/index")return p.substring(0,p.length-6);if("index"===p)return"";return p}
+var p=(location.pathname||"").split("?")[0].split("#")[0]||"";
+if(b)if(p===b)p="";else if(0===p.indexOf(b+"/"))p=p.substring(b.length);
+p=a(p);p=u(p);p=i(p);p=""===p||"index"===p?"/":a(p);
+document.documentElement.setAttribute("data-current-path",p);
+}();
+(() => {
+  const isIOS =
+    /iP(hone|ad|od)/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (!isIOS) return;
+  const apply = () => {
+    for (const meta of document.querySelectorAll('meta[name="viewport"]')) {
+      const content = meta.getAttribute('content') || '';
+      if (!content.includes('maximum-scale')) {
+        meta.setAttribute('content', content + ', maximum-scale=1');
+      }
+    }
+  };
+  apply();
+  new MutationObserver(apply).observe(document.head, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['content'],
+  });
+})();
+!function(){
+function read(){try{
+var e=performance.getEntriesByType?performance.getEntriesByType("navigation"):[];
+var st=(e[0]&&e[0].serverTiming)||[];
+var g={};
+for(var i=0;i<st.length;i++){var n=st[i].name,d=st[i].description;if(!d)continue;try{d=decodeURIComponent(d)}catch(x){}
+if(n==="country")g.country=d;else if(n==="region")g.region=d;else if(n==="continent")g.continent=d;}
+var w=window;w.mintlify=w.mintlify||{};w.mintlify.geo=g;
+}catch(x){}}
+read();document.addEventListener("DOMContentLoaded",read);
+}();
+!function(){try{
+var w=window;w.mintlify=w.mintlify||{};
+var q=w.mintlify.__apiPlaygroundInputsQueue;
+if(!Array.isArray(q)){q=[];w.mintlify.__apiPlaygroundInputsQueue=q;}
+w.mintlify.api=w.mintlify.api||{};
+w.mintlify.api.playground=w.mintlify.api.playground||{};
+if(typeof w.mintlify.api.playground.setServerVariables!=="function"){
+w.mintlify.api.playground.setServerVariables=function(v){q.push({type:"set",variables:v});};
+}
+if(typeof w.mintlify.api.playground.clearServerVariables!=="function"){
+w.mintlify.api.playground.clearServerVariables=function(){q.push({type:"clear"});};
+}
+}catch(e){}}();
+(function(){
+if(typeof CSS==="undefined"||!("registerProperty" in CSS))return;
+if(CSS.supports&&CSS.supports("-webkit-backdrop-filter:none"))return;
+var n=["--scroll-area-overflow-x-start","--scroll-area-overflow-x-end","--scroll-area-overflow-y-start","--scroll-area-overflow-y-end"];
+var d={"syntax":"
+","inherits":false,"initialValue":"0px"};
+for(var i=0;i<n.length;i++){try{CSS.registerProperty({name:n[i],syntax:d.syntax,inherits:d.inherits,initialValue:d.initialValue})}catch(e){}}
+})();
+(function genericBannerScriptFn(bannerDismissedKey, attr) {
+	try {
+		const bannerText = document.querySelector("div#banner")?.innerText;
+		if (!!bannerText) {
+			for (let i = 0; i < localStorage.length; i++) {
+				const key = localStorage.key(i);
+				if (!key?.endsWith(bannerDismissedKey)) continue;
+				if (localStorage.getItem(key) !== bannerText) continue;
+				document.documentElement.setAttribute(attr, "hidden");
+				return;
+			}
+			document.documentElement.setAttribute(attr, "visible");
+			return;
+		}
+		for (let i = 0; i < localStorage.length; i++) {
+			const key = localStorage.key(i);
+			if (!key?.endsWith(bannerDismissedKey)) continue;
+			if (!localStorage.getItem(key)) continue;
+			document.documentElement.setAttribute(attr, "hidden");
+			return;
+		}
+		document.documentElement.setAttribute(attr, "visible");
+	} catch (e) {
+		document.documentElement.setAttribute(attr, "hidden");
+	}
+})(
+  "bannerDismissed",
+  "data-banner-state",
+)
+:root {
+  --font-family-headings-custom: "Euclid Triangle", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-weight-headings-custom: 500;
+  --font-family-body-custom: "Euclid Triangle", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-weight-body-custom: 400;
+}
+      window.process = window.process || { env: {} };
+Documentation Index
+Fetch the complete documentation index at:
+/llms.txt
+Use this file to discover all available pages before exploring further.
+(function bannerScriptFn(bannerByLocale, defaultLang, validLangs, attr, bannerDismissedKey) {
+	try {
+		let pathSegments = [];
+		try {
+			pathSegments = window.location.pathname.split("/").filter((segment) => segment !== "" && segment !== "global").slice(0, 2);
+		} catch {
+			pathSegments = [];
+		}
+		const matchedLang = pathSegments.map((seg) => validLangs.find((lang) => lang.toLowerCase() === seg.toLowerCase())).find((lang) => lang !== void 0);
+		const candidates = [];
+		if (matchedLang) candidates.push(matchedLang);
+		else candidates.push(defaultLang);
+		candidates.push("global");
+		let content = void 0;
+		let usedLang = void 0;
+		for (const key of candidates) {
+			if (!key) continue;
+			const banner = bannerByLocale[key];
+			if (!banner?.content) continue;
+			content = banner.content;
+			usedLang = key;
+			break;
+		}
+		if (!content) {
+			document.documentElement.setAttribute(attr, "hidden");
+			return;
+		}
+		let shouldShow = true;
+		let i = 0;
+		while (i < localStorage.length) {
+			const key = localStorage.key(i);
+			i++;
+			if (!key?.endsWith(bannerDismissedKey)) continue;
+			const langSpecificDismissal = localStorage.getItem(key);
+			if (!!langSpecificDismissal && langSpecificDismissal === content) {
+				shouldShow = false;
+				break;
+				//!key.startsWith("lang:")) makes this backwards compatible with removing legacy local storage
+			} else if (usedLang && (key.startsWith(`lang:${usedLang}_`) || !key.startsWith("lang:"))) {
+				localStorage.removeItem(key);
+				i--;
+			}
+		}
+		document.documentElement.setAttribute(attr, shouldShow ? "visible" : "hidden");
+	} catch (e) {
+		console.error(e);
+		document.documentElement.setAttribute(attr, "hidden");
+	}
+})(
+  {},
+  "en",
+  [],
+  "data-banner-state",
+  "bannerDismissed",
+)
+@font-face {
+  font-family: 'Euclid Triangle';
+  src: url('/fonts/EuclidTriangle-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Euclid Triangle';
+  src: url('/fonts/EuclidTriangle-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+:root {
+  --font-family-headings-custom: "Euclid Triangle", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-weight-headings-custom: 500;
+  --font-family-body-custom: "Euclid Triangle", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-weight-body-custom: 400;
+}
+:root {
+    --primary: 20 118 56;
+    --primary-light: 68 231 96;
+    --primary-dark: 20 118 56;
+    --tooltip-foreground: 255 255 255;
+    --background-light: 255 255 255;
+    --background-dark: 6 6 7;
+    --gray-50: 243 246 244;
+    --gray-100: 238 241 239;
+    --gray-200: 223 226 224;
+    --gray-300: 206 209 207;
+    --gray-400: 159 162 160;
+    --gray-500: 112 115 113;
+    --gray-600: 80 83 81;
+    --gray-700: 63 66 64;
+    --gray-800: 37 40 39;
+    --gray-900: 23 26 24;
+    --gray-950: 10 13 11;
+  }
+          (function() {
+            function loadKatex() {
+              const link = document.querySelector('link[data-mint-katex]');
+              if (link) link.rel = 'stylesheet';
+            }
+            if (document.readyState === 'loading') {
+              document.addEventListener('DOMContentLoaded', loadKatex);
+            } else {
+              loadKatex();
+            }
+          })();
+(function applyNavbarTransition(navbarTransitionId) {
+	function setIsOpaque() {
+		const offset = 50;
+		let isOpaque = false;
+		if (window.scrollY > offset) isOpaque = true;
+		else isOpaque = false;
+		const el = document.getElementById(navbarTransitionId);
+		if (!el || !el.hasAttribute("data-is-opaque")) return;
+		el.setAttribute("data-is-opaque", `${!!isOpaque}`);
+	}
+	/** https://github.com/pacocoursey/next-themes/blob/a7eeabc39cfb37d74ea3d82eac674d0e1851b1cb/next-themes/src/index.tsx#L234-L253 */
+	function disableAnimation() {
+		const css = document.createElement("style");
+		const scope = `#${navbarTransitionId}`;
+		css.appendChild(document.createTextNode(`${scope},${scope} *,${scope} *::before,${scope} *::after{-webkit-transition:none!important;-moz-transition:none!important;-o-transition:none!important;-ms-transition:none!important;transition:none!important}`));
+		document.head.appendChild(css);
+		return function() {
+			window.getComputedStyle(document.body);
+			setTimeout(() => {
+				document.head.removeChild(css);
+			}, 1);
+		};
+	}
+	const restoreAnimation = disableAnimation();
+	function done() {
+		window.removeEventListener("scroll", setIsOpaque);
+		document.removeEventListener("DOMContentLoaded", setIsOpaque);
+		setIsOpaque();
+		restoreAnimation();
+	}
+	window.addEventListener("scroll", setIsOpaque, { passive: true });
+	document.addEventListener("DOMContentLoaded", setIsOpaque);
+	("requestAnimationFrame" in globalThis ? requestAnimationFrame : setTimeout)(setIsOpaque);
+	if (document.readyState === "complete") done();
+	else window.addEventListener("load", done, { once: true });
+})("navbar-transition")
+(function () {
+  var measure = function measureScrollMarginTop() {
+	const chromeElements = document.querySelectorAll("header#navbar, [data-top-chrome]");
+	let chromeBottom = 0;
+	chromeElements.forEach((element) => {
+		const rect = element.getBoundingClientRect();
+		if (rect.height > 0) chromeBottom = Math.max(chromeBottom, rect.bottom);
+	});
+	let containerTop = 0;
+	const contentContainer = document.getElementById("content-container");
+	if (contentContainer) {
+		const { overflowY } = getComputedStyle(contentContainer);
+		if (overflowY === "auto" || overflowY === "scroll") containerTop = Math.max(0, contentContainer.getBoundingClientRect().top);
+	}
+	const scrollMt = `${Math.round(Math.max(0, chromeBottom - containerTop)) + 40}px`;
+	const rootStyle = document.documentElement.style;
+	if (rootStyle.getPropertyValue("--scroll-mt") !== scrollMt) rootStyle.setProperty("--scroll-mt", scrollMt);
+};
+  (function watchScrollMarginTop(measure) {
+	let observed = [];
+	let frame = 0;
+	const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+	function run() {
+		const elements = Array.from(document.querySelectorAll("header#navbar, [data-top-chrome]"));
+		if ((elements.length !== observed.length || elements.some((element, index) => element !== observed[index])) && resizeObserver) {
+			resizeObserver.disconnect();
+			elements.forEach((element) => resizeObserver.observe(element));
+		}
+		observed = elements;
+		measure();
+	}
+	function schedule() {
+		if (frame) return;
+		frame = requestAnimationFrame(() => {
+			frame = 0;
+			run();
+		});
+	}
+	const chromeSelector = "header#navbar, [data-top-chrome]";
+	function touchesChrome(mutation) {
+		const target = mutation.target;
+		if (target instanceof Element && target.closest(chromeSelector)) return true;
+		for (const node of mutation.addedNodes) if (node instanceof Element && (node.matches(chromeSelector) || node.querySelector(chromeSelector))) return true;
+		for (const node of mutation.removedNodes) if (node instanceof Element && (node.matches(chromeSelector) || node.querySelector(chromeSelector))) return true;
+		return false;
+	}
+	new MutationObserver((mutations) => {
+		if (mutations.some(touchesChrome)) schedule();
+	}).observe(document.documentElement, {
+		childList: true,
+		subtree: true
+	});
+	window.addEventListener("resize", schedule);
+	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);
+	run();
+})(measure);
+  (function pinInitialHash(measure) {
+	const hash = window.location.hash.slice(1);
+	if (!hash) return;
+	function isSmooth() {
+		return getComputedStyle(document.documentElement).scrollBehavior === "smooth";
+	}
+	function pin(behavior) {
+		const target = document.getElementById(hash);
+		if (!target) return false;
+		measure();
+		target.scrollIntoView(behavior ? { behavior } : void 0);
+		return true;
+	}
+	if (document.readyState === "complete") {
+		pin();
+		return;
+	}
+	const observer = new MutationObserver(() => {
+		if (!isSmooth() && pin("instant")) stop();
+	});
+	function stop() {
+		observer.disconnect();
+		window.removeEventListener("load", onLoad);
+	}
+	function settle() {
+		const inputEvents = [
+			"wheel",
+			"touchstart",
+			"keydown",
+			"pointerdown"
+		];
+		let ticks = 0;
+		let lastY = window.scrollY;
+		const interval = setInterval(() => {
+			ticks += 1;
+			const target = document.getElementById(hash);
+			if (!target || ticks >= 6) return done();
+			const scrolling = Math.abs(window.scrollY - lastY) > 1;
+			lastY = window.scrollY;
+			if (scrolling) return;
+			const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+			if (Math.abs(target.getBoundingClientRect().top - margin) > 4) pin();
+		}, 350);
+		function done() {
+			clearInterval(interval);
+			inputEvents.forEach((event) => window.removeEventListener(event, done));
+		}
+		inputEvents.forEach((event) => window.addEventListener(event, done, { passive: true }));
+	}
+	function onLoad() {
+		const smooth = isSmooth();
+		stop();
+		if (smooth) requestAnimationFrame(() => {
+			pin();
+			settle();
+		});
+	}
+	window.addEventListener("load", onLoad);
+	observer.observe(document.documentElement, {
+		childList: true,
+		subtree: true
+	});
+	if (!isSmooth() && pin("instant")) stop();
+})(measure);
+})();
+Skip to main content
+(function assistantScriptFn(storageKey, widthKey, cssVar, hasChatPermissions) {
+  var defaultWidth = 368;
+  try {
+    var isMobile = window.matchMedia('(max-width: 1024px)').matches;
+    if (isMobile || !hasChatPermissions) {
+      document.documentElement.style.setProperty(cssVar, '0px');
+      document.documentElement.setAttribute('data-assistant-state', 'closed');
+      if (!hasChatPermissions) localStorage.setItem(storageKey, 'false');
+      return;
+    }
+    var raw = localStorage.getItem(storageKey);
+    if (raw === null) {
+      document.documentElement.style.setProperty(cssVar, '0px');
+      document.documentElement.setAttribute('data-assistant-state', 'closed');
+      return;
+    }
+    var isOpen = JSON.parse(raw);
+    var widthRaw = localStorage.getItem(widthKey);
+    var width = widthRaw !== null ? JSON.parse(widthRaw) : defaultWidth;
+    document.documentElement.style.setProperty(cssVar, isOpen ? width + 'px' : '0px');
+    document.documentElement.setAttribute('data-assistant-state', isOpen ? 'open' : 'closed');
+  } catch (e) {
+    document.documentElement.style.setProperty(cssVar, '0px');
+    document.documentElement.setAttribute('data-assistant-state', 'closed');
+  }
+})(
+    "chat-assistant-sheet-open",
+    "chat-assistant-sheet-width",
+    "--assistant-sheet-width",
+    true
+  )
+Assistant
+Responses are generated using AI and may contain mistakes.
+SaucerSwap
+ home page
+Search SaucerSwap docs...
+⌘
+K
+Ask Assistant
+⌘
+I
+Launch app
+Launch app
+Search...
+Navigation
+Getting started
+Contract deployments
+Learn
+Protocol
+Developers
+API Reference
+Resources
+Changelog
+Launch app
+Getting started
+Developer overview
+Developer quickstart
+Contract deployments
+V1 guides
+Swap
+Liquidity
+V2 guides
+Swap
+Liquidity
+V3 order book
+NEW
+TypeScript bot client
+More guides
+Staking
+WHBAR
+SaucerSwap Widget
+Security
+Security audits
+Bug bounty
+AI
+Build with AI
+(function () {
+  try {
+    if (window.__mintlifyInitialSidebarScrollDone) return;
+    var items = document.querySelectorAll('#sidebar [data-active-nav-item], #sidebar-content [data-active-nav-item], [data-layout-item="sidebar"] [data-active-nav-item]');
+    var item = null;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].getClientRects().length) {
+        item = items[i];
+        break;
+      }
+    }
+    if (!item) return;
+    window.__mintlifyInitialSidebarScrollDone = true;
+    var parent = item.closest('[data-component-part="scroll-area-viewport"]');
+    if (!parent) {
+      parent = item.parentElement;
+      while (parent) {
+        var style = getComputedStyle(parent);
+        if (style.overflowY === 'auto' || style.overflowY === 'scroll') break;
+        parent = parent.parentElement;
+      }
+    }
+    if (!parent) return;
+    var parentRect = parent.getBoundingClientRect();
+    var itemRect = item.getBoundingClientRect();
+    if (itemRect.top 
+ parentRect.bottom) {
+      var itemTopRelative = itemRect.top - parentRect.top + parent.scrollTop;
+      parent.scrollTop = itemTopRelative - parentRect.height / 2 + itemRect.height / 2;
+    }
+    var fade = parent.closest('[data-edge-fade]');
+    if (fade) {
+      fade.style.setProperty('--fade-start', parent.scrollTop + 'px');
+      fade.style.setProperty(
+        '--fade-end',
+        Math.max(0, parent.scrollHeight - parent.clientHeight - parent.scrollTop) + 'px'
+      );
+    }
+  } catch (e) {}
+})();
+On this page
+Back to top
+Hedera mainnet
+V1 (AMM)
+V2 (CLMM)
+V3 (order book)
+Staking and farming
+Fee routing and governance
+Vesting (genesis allocation)
+WHBAR and wrappers
+Tokens
+Hedera testnet
+Cross-chain SAUCE — Axelar ITS
+Next steps
+Getting started
+Contract deployments
+Copy page
+Copy page
+SaucerSwap contract and token IDs on Hedera mainnet and testnet, with explorer verification, Phase 1 fee routing, V3 signing, and SAUCE on Base.
+Copy page
+Copy page
+These are the canonical SaucerSwap deployments. Every ID links to HashScan. Audit coverage for the V1, V2, and V3 contracts is listed on the 
+audits page
+.
+HashScan is the human-readable explorer. For machine verification, query the public Mirror Node directly: 
+/contracts/{id}
+, 
+/accounts/{id}
+, or 
+/tokens/{id}
+. Replace the example ID with the deployment you need to verify. For EVM contract calls, use the address shown on HashScan or the contract’s 
+evm_address
+ from the Mirror Node.
+Contracts marked deprecated remain on-chain but should not be used for new integrations. Always verify the ID you are calling against this page.
+Hedera mainnet
+V1 (AMM)
+Contract
+Hedera ID
+Purpose
+SaucerSwapV1Factory
+0.0.1062784
+Creates V1 pools; 
+getPair
+, 
+pairCreateFee
+SaucerSwapV1RouterV3
+0.0.3045981
+Current V1 router for swaps and liquidity
+SaucerSwapRouterWithFee
+0.0.6755814
+Fee-enabled router variant
+SaucerSwapV1RouterV2 (deprecated)
+0.0.1461860
+Superseded by RouterV3
+SaucerSwapV1RouterV1 (deprecated)
+0.0.1062787
+Superseded by RouterV3
+SaucerSwapV1FeeTo
+0.0.1062785
+Protocol fee collection account
+V2 (CLMM)
+Contract
+Hedera ID
+Purpose
+SaucerSwapV2Factory
+0.0.3946833
+Creates V2 pools; 
+getPool
+, 
+mintFee
+SaucerSwapV2SwapRouter
+0.0.3949434
+V2 swaps (
+exactInput
+, 
+exactOutput
+)
+SaucerSwapV2QuoterV2
+0.0.3949424
+Gas-free swap quotes
+SaucerSwapV2NonfungiblePositionManagerV2
+0.0.4053945
+Liquidity position NFTs
+— LP NFT token
+0.0.4054027
+NFT collection for V2 positions
+SaucerSwapV2NonfungiblePositionManagerV1 (deprecated)
+0.0.3949448
+Superseded by V2 manager
+— LP NFT token (deprecated)
+0.0.3949456
+NFT collection for the deprecated manager
+SaucerSwapV2TickLens
+0.0.3948950
+Tick data lens
+SaucerSwapV2TickMath
+0.0.3946804
+Math library
+SaucerSwapV2BitMath
+0.0.3946806
+Math library
+SaucerSwapV2SwapMath
+0.0.3946812
+Math library
+SaucerSwapV2Oracle
+0.0.3946808
+Oracle library
+SaucerSwapV2HbarConversion
+0.0.3946810
+HBAR conversion helper
+V3 (order book)
+V3 order matching runs off-chain with on-chain settlement through a reactor contract. The reactor address is not a static list entry: fetch it per environment from the signing-domain endpoint, which returns the EIP-712 domain used for order signatures. Unauthenticated access to this endpoint is 
+rolling out network by network
+ with the July 2026 deployment — if it returns 
+401
+, call it with a 
+JWT
+ instead.
+curl
+ "https://testnet-orderbook-api.saucerswap.finance/signature/domain"
+The response’s 
+verifyingContract
+ is the reactor contract for that environment, and 
+chainId
+ identifies the Hedera network. Example response from the testnet environment, captured July 9, 2026:
+Output
+{
+  "name"
+: 
+"PartialFillLimitOrderReactor"
+,
+  "version"
+: 
+"1"
+,
+  "chainId"
+: 
+296
+,
+  "verifyingContract"
+: 
+"0xA09dB478fF54e5CB6925E19847d5c2d11Ef97cF0"
+}
+Advanced clients can submit cancellations directly to the reactor on-chain; see 
+Orders and signing
+.
+Staking and farming
+Contract
+Hedera ID
+Purpose
+Mothership
+0.0.1460199
+SAUCE single-sided staking (
+enter
+, 
+leave
+)
+Masterchef
+0.0.1077627
+Yield farms (
+deposit
+, 
+withdraw
+, 
+pendingSauce
+)
+StakeToSetter
+0.0.1456973
+Staking configuration
+Fee routing and governance
+Contract
+Hedera ID
+Purpose
+BrewsaucerV2
+0.0.9575119
+Protocol fee conversion to SAUCE
+BrewsaucerV1 (deprecated)
+0.0.1485296
+Superseded by BrewsaucerV2
+SaucePaymentSplitter
+0.0.10834473
+Phase 1 Masterchef devcut: 30% burn, 70% existing non-staking route
+sauceSplitter (legacy)
+0.0.1462981
+Previous Masterchef devcut recipient, superseded in Phase 1
+hbarSplitter
+0.0.1462986
+Fee distribution splitter
+SaucePaymentSplitter has 1,000,000 shares: 700,000 belong to the existing non-staking recipient 
+0.0.1062644
+, and 300,000 belong to 
+0xdead000000000000000000000000000000000000
+. This is a pull-payment splitter: 
+release(account)
+ transfers an entitled payee’s available SAUCE, so a deposit does not itself forward the funds. See 
+devcut and additional burn
+ for the economic allocation.
+Governance submissions do not use one permanent “proposal creator” account. Historical Labs submissions used:
+0.0.7281411
+ for the 2024 Topic 103 record.
+0.0.4543385
+ for later submissions.
+0.0.10035210
+ for Topics 330–385.
+Always verify the submitter on the live 
+governance app
+ for the specific proposal; do not treat a historical account as a current role.
+Vesting (genesis allocation)
+Contract
+Hedera ID
+CoreDevelopmentVesting
+0.0.1059453
+AdvisorVesting
+0.0.1059259
+MarketingVesting
+0.0.1059333
+OperationsVesting
+0.0.1059313
+The vesting schedule ended July 16, 2025. Checked July 29, 2026: MarketingVesting retained 199,961.736852 SAUCE; the other three balances were zero. A residual balance is not an active vesting schedule.
+WHBAR and wrappers
+Contract
+Hedera ID
+Purpose
+WHBAR
+0.0.1456985
+Wrapped HBAR contract
+— WHBAR token
+0.0.1456986
+The WHBAR HTS token
+WhbarHelper
+0.0.5808826
+Safe wrap and unwrap helper — see 
+WHBAR overview
+WHBAR (deprecated)
+0.0.1062663
+Legacy wrapped HBAR
+— WHBAR token (deprecated)
+0.0.1062664
+Legacy WHBAR HTS token
+ERC20Wrapper
+0.0.9675688
+HTS to ERC20 wrapping
+Tokens
+Token
+Hedera ID
+SAUCE
+0.0.731861
+xSAUCE
+0.0.1460200
+Electromagnetic PEC
+0.0.732556
+Strong Nuclear PEC
+0.0.732555
+Weak Nuclear PEC
+0.0.732554
+Gravity PEC
+0.0.732553
+Hedera testnet
+Contract
+Hedera ID
+Purpose
+WHBAR
+0.0.15057
+Wrapped HBAR contract
+— WHBAR token
+0.0.15058
+The WHBAR HTS token
+WhbarHelper
+0.0.5286055
+Safe wrap and unwrap helper
+WHBAR (deprecated)
+0.0.2230358
+Legacy wrapped HBAR
+— WHBAR token (deprecated)
+0.0.2230359
+Legacy WHBAR HTS token
+SaucerSwapV1Factory
+0.0.9959
+Creates V1 pools
+SaucerSwapV1RouterV3
+0.0.19264
+Current V1 router
+SaucerSwapV1RouterWithFee
+0.0.4652955
+Fee-enabled router variant
+SaucerSwapV1RouterV2 (deprecated)
+0.0.2230930
+Superseded by RouterV3
+FeeTo
+0.0.10060
+Protocol fee collection account
+Masterchef
+0.0.1179171
+Yield farms
+Mothership
+0.0.1418650
+SAUCE single-sided staking
+SAUCE token
+0.0.1183558
+Testnet SAUCE
+xSAUCE token
+0.0.1418651
+Testnet xSAUCE
+SaucerSwapV2Factory
+0.0.1197038
+Creates V2 pools
+SaucerSwapV2NonfungiblePositionManager
+0.0.1308184
+Liquidity position NFTs
+— LP NFT token
+0.0.1310436
+NFT collection for V2 positions
+SaucerSwapV2SwapRouter
+0.0.1414040
+V2 swaps
+SaucerSwapV2QuoterV2
+0.0.1390002
+Gas-free swap quotes
+For the V3 testnet reactor, fetch 
+https://testnet-orderbook-api.saucerswap.finance/signature/domain
+ as shown above.
+Cross-chain SAUCE — Axelar ITS
+Network
+Asset
+Address
+Hedera
+Native SAUCE
+0.0.731861
+Base
+Axelar ITS SAUCE
+0xA4FF56eF7Ef4a2CaD03cFa130208C9BC1b45d293
+Axelar ITS SAUCE is the active cross-chain representation listed here. Do not use deprecated Hashport projections or addresses as substitutes for the native Hedera token or the Axelar ITS deployment.
+Next steps
+Developer quickstart
+Call these contracts through the public mirror node.
+Security audits
+Audit reports covering the deployed contracts.
+V2 swap operations
+Quote and swap against the V2 contracts.
+Orderbook API
+Trade the V3 order book programmatically.
+Was this page helpful?
+Yes
+No
+Developer quickstart
+Swap quote (V1)
+x
+discord
+github
+youtube
+Powered by
+This documentation is built and hosted on Mintlify, a developer documentation platform
+{"docsConfig":{"theme":"mint","$schema":"https://mintlify.com/docs.json","name":"SaucerSwap","description":"Official documentation for SaucerSwap, the decentralized exchange on the Hedera network: trading, liquidity, staking, developer guides, and API reference.","colors":{"primary":"#147638","light":"#44E760","dark":"#147638"},"logo":{"light":"https://mintcdn.com/saucerswaplabs/WgbLH3-BEEASvtv_/logo/light.svg?fit=max\u0026auto=format\u0026n=WgbLH3-BEEASvtv_\u0026q=85\u0026s=8c0ed1726e280507a5a5b4ccbd0a0b45","dark":"https://mintcdn.com/saucerswaplabs/WgbLH3-BEEASvtv_/logo/dark.svg?fit=max\u0026auto=format\u0026n=WgbLH3-BEEASvtv_\u0026q=85\u0026s=e35a01681c09c6ca20ca6537ee35f23e","href":"https://www.saucerswap.finance"},"favicon":"https://mintcdn.com/saucerswaplabs/WgbLH3-BEEASvtv_/favicon.svg?fit=max\u0026auto=format\u0026n=WgbLH3-BEEASvtv_\u0026q=85\u0026s=fdb80b8e48d4b44fdfaf3886a3d793f4","api":{"playground":{"display":"interactive"},"examples":{"languages":["curl","javascript","python"]}},"appearance":{"default":"dark"},"background":{"decoration":"gradient","color":{"dark":"#060607"}},"navbar":{"links":[{"href":"https://saucerswap.finance/discord","label":"Discord","type":"discord"},{"href":"https://github.com/saucerswaplabs","label":"GitHub","type":"github"}],"primary":{"type":"button","label":"Launch app","href":"https://www.saucerswap.finance/swap"}},"footer":{"socials":{"x":"https://x.com/SaucerSwapLabs","discord":"https://saucerswap.finance/discord","github":"https://github.com/saucerswaplabs","youtube":"https://www.youtube.com/@saucerswap"}},"search":{"prompt":"Search SaucerSwap docs..."},"seo":{"indexing":"navigable"},"fonts":{"heading":{"family":"Euclid Triangle","weight":500,"source":"fonts/EuclidTriangle-Medium.woff2","format":"woff2"},"body":{"family":"Euclid Triangle","weight":400,"source":"fonts/EuclidTriangle-Regular.woff2","format":"woff2"}},"styling":{"codeblocks":"dark","latex":true},"errors":{"404":{"redirect":false,"title":"Page not found","description":"This page does not exist or has moved. Try the [docs home](/), the [swap tutorial](/tutorials/swap), or the [API reference](/api-reference/overview)."}},"contextual":{"options":["copy","view","chatgpt","claude","cursor","mcp"],"display":"header"},"navigation":{"global":{"anchors":[{"anchor":"Changelog","icon":"clock-rotate-left","href":"/changelog"},{"anchor":"Launch app","icon":"rocket","href":"https://www.saucerswap.finance/swap"}]},"pages":[]}},"deployment":{"deploymentMetadataValue":{"subdomain":"saucerswaplabs","hasAudioNarration":false,"actualSubdomain":"saucerswaplabs","customDomains":["docs.saucerswap.finance"],"gitSource":{"type":"github","owner":"saucerswaplabs","repo":"docs","deployBranch":"main","contentDirectory":"","isPrivate":true,"mountPath":"","label":"","_id":"6b10ae119ffae5051c3fd971"},"feedback":{"thumbs":true,"edits":true,"issues":true},"entitlements":{"AI_CHAT":{"status":"ENABLED"},"WEB_MCP":{"status":"ENABLED"},"NARRATION":{"status":"ENABLED"}},"buildId":"6b11d8ee9d4d62409876562f","clientVersion":"0.0.4448","searchFilterCounts":[{"language":"default","tag":"API Reference","count":53},{"language":"default","tag":"REST API","count":44},{"language":"default","tag":"Developers","count":41},{"language":"default","tag":"Tokens","count":18},{"language":"default","tag":"Liquidity","count":18},{"language":"default","tag":"Learn","count":18},{"language":"default","tag":"Resources","count":17},{"language":"default","tag":"Pools V1","count":14},{"language":"default","tag":"V1 guides","count":14},{"language":"default","tag":"V2 guides","count":14}]},"assistantConfig":{},"basePath":"","hasChatPermissions":true,"hasWebMcpPermissions":true,"toggles":[{"name":"kill-isr","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"agent-mintlify-slack","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"agent-integrations-settings","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"rbac-expansion","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"automations-pr-grouping","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"custom-prefix","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"analytics-v7","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"user-flows-analytics","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"no-publish-flow","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"snapshot-serving-live","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"stripTemperatureMiddleware","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"support-platform-pylon-zendesk","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"snapshot-serving","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"instant-rollback","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"granular-notifications-server","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"granular-notifications","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"automations-fable","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"fixed-ai-action-pricing","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"automation-resolve-merge-conflict","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"scoped-publishing","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"mintql","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"page-level-analytics","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"editor-version-history-v2","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"billing-page-v2","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"full-page-search","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"workspace-projects","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"fork-pr-previews","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"revalidation-jwt","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"hobby-abuse-scan","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"dashboard-inbox","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"turbopuffer-dual-write","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"approve-review-flow","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"editor-metadata","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"turbopuffer-serve","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"live-agents","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"starter-pricing","enabled":true,"variant":{"name":"treatment","enabled":true,"payload":{"type":"string","value":"treatment"},"feature_enabled":true},"impressionData":false},{"name":"llms-txt-v2","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false},{"name":"auth-vite-origin","enabled":true,"variant":{"name":"disabled","enabled":false,"feature_enabled":true},"impressionData":false}],"starterQuestions":[],"googleFontsInlined":false},"customCss":[{"filePath":"style.css","content":"chat-assistant-floating-input,.chat-assistant-floating-input{display:none}@media (max-width: 640px){#content .reward-weights td{min-width:0}}"}]}
+{"page":{"pagePath":"developers/contracts","slug":"/developers/contracts","pageMetadata":{"title":"Contract deployments","description":"SaucerSwap contract and token IDs on Hedera mainnet and testnet, with explorer verification, Phase 1 fee routing, V3 signing, and SAUCE on Base.","href":"/developers/contracts"},"description":{"compiledSource":"\"use strict\";\nconst {jsx: _jsx} = arguments[0];\nconst {useMDXComponents: _provideComponents} = arguments[0];\nfunction _createMdxContent(props) {\n  const _components = {\n    p: \"p\",\n    ..._provideComponents(),\n    ...props.components\n  };\n  return _jsx(_components.p, {\n    children: \"SaucerSwap contract and token IDs on Hedera mainnet and testnet, with explorer verification, Phase 1 fee routing, V3 signing, and SAUCE on Base.\"\n  });\n}\nfunction MDXContent(props = {}) {\n  const {wrapper: MDXLayout} = {\n    ..._provideComponents(),\n    ...props.components\n  };\n  return MDXLayout ? _jsx(MDXLayout, {\n    ...props,\n    children: _jsx(_createMdxContent, {\n      ...props\n    })\n  }) : _createMdxContent(props);\n}\nreturn {\n  default: MDXContent\n};\n","frontmatter":{},"scope":{}},"pageType":"default","mdx":{"mdxSource":{"compiledSource":"\"use strict\";const{Fragment:_Fragment,jsx:_jsx,jsxs:_jsxs}=arguments[0];const{useMDXComponents:_provideComponents}=arguments[0];function _createMdxContent(props){const _components={a:`a`,code:`code`,li:`li`,p:`p`,pre:`pre`,span:`span`,tbody:`tbody`,td:`td`,th:`th`,thead:`thead`,tr:`tr`,ul:`ul`,..._provideComponents(),...props.components},{Card,CardGroup,CodeBlock,Heading,Info,Table,Warning}=_components;if(!Card)_missingMdxReference(`Card`,true);if(!CardGroup)_missingMdxReference(`CardGroup`,true);if(!CodeBlock)_missingMdxReference(`CodeBlock`,true);if(!Heading)_missingMdxReference(`Heading`,true);if(!Info)_missingMdxReference(`Info`,true);if(!Table)_missingMdxReference(`Table`,true);if(!Warning)_missingMdxReference(`Warning`,true);return _jsxs(_Fragment,{children:[_jsxs(_components.p,{children:[`These are the canonical SaucerSwap deployments. Every ID links to HashScan. Audit coverage for the V1, V2, and V3 contracts is listed on the `,_jsx(_components.a,{href:`/developers/security/audits`,children:`audits page`}),`.`]}),`\n`,_jsx(Info,{children:_jsxs(_components.p,{children:[`HashScan is the human-readable explorer. For machine verification, query the public Mirror Node directly: `,_jsx(_components.a,{href:`https://mainnet-public.mirrornode.hedera.com/api/v1/contracts/0.0.1077627`,children:_jsx(_components.code,{children:`/contracts/{id}`})}),`, `,_jsx(_components.a,{href:`https://mainnet-public.mirrornode.hedera.com/api/v1/accounts/0.0.1456985`,children:_jsx(_components.code,{children:`/accounts/{id}`})}),`, or `,_jsx(_components.a,{href:`https://mainnet-public.mirrornode.hedera.com/api/v1/tokens/0.0.731861`,children:_jsx(_components.code,{children:`/tokens/{id}`})}),`. Replace the example ID with the deployment you need to verify. For EVM contract calls, use the address shown on HashScan or the contract’s `,_jsx(_components.code,{children:`evm_address`}),` from the Mirror Node.`]})}),`\n`,_jsx(Warning,{children:_jsx(_components.p,{children:`Contracts marked deprecated remain on-chain but should not be used for new integrations. Always verify the ID you are calling against this page.`})}),`\n`,_jsx(Heading,{level:`2`,id:`hedera-mainnet`,children:`Hedera mainnet`}),`\n`,_jsx(Heading,{level:`3`,id:`v1-amm`,children:`V1 (AMM)`}),`\n`,_jsxs(Table,{children:[_jsx(_components.thead,{children:_jsxs(_components.tr,{children:[_jsx(_components.th,{children:`Contract`}),_jsx(_components.th,{children:`Hedera ID`}),_jsx(_components.th,{children:`Purpose`})]})}),_jsxs(_components.tbody,{children:[_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV1Factory`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.1062784`,children:`0.0.1062784`})}),_jsxs(_components.td,{children:[`Creates V1 pools; `,_jsx(_components.code,{children:`getPair`}),`, `,_jsx(_components.code,{children:`pairCreateFee`})]})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV1RouterV3`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.3045981`,children:`0.0.3045981`})}),_jsx(_components.td,{children:`Current V1 router for swaps and liquidity`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapRouterWithFee`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.6755814`,children:`0.0.6755814`})}),_jsx(_components.td,{children:`Fee-enabled router variant`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV1RouterV2 (deprecated)`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.1461860`,children:`0.0.1461860`})}),_jsx(_components.td,{children:`Superseded by RouterV3`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV1RouterV1 (deprecated)`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.1062787`,children:`0.0.1062787`})}),_jsx(_components.td,{children:`Superseded by RouterV3`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV1FeeTo`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/account/0.0.1062785`,children:`0.0.1062785`})}),_jsx(_components.td,{children:`Protocol fee collection account`})]})]})]}),`\n`,_jsx(Heading,{level:`3`,id:`v2-clmm`,children:`V2 (CLMM)`}),`\n`,_jsxs(Table,{children:[_jsx(_components.thead,{children:_jsxs(_components.tr,{children:[_jsx(_components.th,{children:`Contract`}),_jsx(_components.th,{children:`Hedera ID`}),_jsx(_components.th,{children:`Purpose`})]})}),_jsxs(_components.tbody,{children:[_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV2Factory`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.3946833`,children:`0.0.3946833`})}),_jsxs(_components.td,{children:[`Creates V2 pools; `,_jsx(_components.code,{children:`getPool`}),`, `,_jsx(_components.code,{children:`mintFee`})]})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV2SwapRouter`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.3949434`,children:`0.0.3949434`})}),_jsxs(_components.td,{children:[`V2 swaps (`,_jsx(_components.code,{children:`exactInput`}),`, `,_jsx(_components.code,{children:`exactOutput`}),`)`]})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV2QuoterV2`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.3949424`,children:`0.0.3949424`})}),_jsx(_components.td,{children:`Gas-free swap quotes`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV2NonfungiblePositionManagerV2`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.4053945`,children:`0.0.4053945`})}),_jsx(_components.td,{children:`Liquidity position NFTs`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`— LP NFT token`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/token/0.0.4054027`,children:`0.0.4054027`})}),_jsx(_components.td,{children:`NFT collection for V2 positions`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV2NonfungiblePositionManagerV1 (deprecated)`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.3949448`,children:`0.0.3949448`})}),_jsx(_components.td,{children:`Superseded by V2 manager`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`— LP NFT token (deprecated)`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/token/0.0.3949456`,children:`0.0.3949456`})}),_jsx(_components.td,{children:`NFT collection for the deprecated manager`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV2TickLens`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.3948950`,children:`0.0.3948950`})}),_jsx(_components.td,{children:`Tick data lens`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV2TickMath`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.3946804`,children:`0.0.3946804`})}),_jsx(_components.td,{children:`Math library`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV2BitMath`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.3946806`,children:`0.0.3946806`})}),_jsx(_components.td,{children:`Math library`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV2SwapMath`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.3946812`,children:`0.0.3946812`})}),_jsx(_components.td,{children:`Math library`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV2Oracle`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.3946808`,children:`0.0.3946808`})}),_jsx(_components.td,{children:`Oracle library`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV2HbarConversion`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.3946810`,children:`0.0.3946810`})}),_jsx(_components.td,{children:`HBAR conversion helper`})]})]})]}),`\n`,_jsx(Heading,{level:`3`,id:`v3-order-book`,children:`V3 (order book)`}),`\n`,_jsxs(_components.p,{children:[`V3 order matching runs off-chain with on-chain settlement through a reactor contract. The reactor address is not a static list entry: fetch it per environment from the signing-domain endpoint, which returns the EIP-712 domain used for order signatures. Unauthenticated access to this endpoint is `,_jsx(_components.a,{href:`/api-reference/orderbook/market-data`,children:`rolling out network by network`}),` with the July 2026 deployment — if it returns `,_jsx(_components.code,{children:`401`}),`, call it with a `,_jsx(_components.a,{href:`/api-reference/orderbook/authentication`,children:`JWT`}),` instead.`]}),`\n`,_jsx(CodeBlock,{filename:``,numberOfLines:`1`,language:`shellscript`,children:_jsx(_components.pre,{className:`shiki shiki-themes dark-plus dark-plus`,style:{backgroundColor:`#0B0C0E`,\"--shiki-dark-bg\":`#0B0C0E`,color:`#D4D4D4`,\"--shiki-dark\":`#D4D4D4`},language:`shellscript`,children:_jsxs(_components.code,{language:`shellscript`,numberOfLines:`1`,children:[_jsxs(_components.span,{className:`line`,children:[_jsx(_components.span,{style:{color:`#DCDCAA`,\"--shiki-dark\":`#DCDCAA`},children:`curl`}),_jsx(_components.span,{style:{color:`#CE9178`,\"--shiki-dark\":`#CE9178`},children:` \"https://testnet-orderbook-api.saucerswap.finance/signature/domain\"`})]}),`\n`]})})}),`\n`,_jsxs(_components.p,{children:[`The response’s `,_jsx(_components.code,{children:`verifyingContract`}),` is the reactor contract for that environment, and `,_jsx(_components.code,{children:`chainId`}),` identifies the Hedera network. Example response from the testnet environment, captured July 9, 2026:`]}),`\n`,_jsx(CodeBlock,{filename:`Output`,numberOfLines:`6`,language:`json`,children:_jsx(_components.pre,{className:`shiki shiki-themes dark-plus dark-plus`,style:{backgroundColor:`#0B0C0E`,\"--shiki-dark-bg\":`#0B0C0E`,color:`#D4D4D4`,\"--shiki-dark\":`#D4D4D4`},language:`json`,children:_jsxs(_components.code,{language:`json`,numberOfLines:`6`,children:[_jsx(_components.span,{className:`line`,children:_jsx(_components.span,{style:{color:`#D4D4D4`,\"--shiki-dark\":`#D4D4D4`},children:`{`})}),`\n`,_jsxs(_components.span,{className:`line`,children:[_jsx(_components.span,{style:{color:`#9CDCFE`,\"--shiki-dark\":`#9CDCFE`},children:`  \"name\"`}),_jsx(_components.span,{style:{color:`#D4D4D4`,\"--shiki-dark\":`#D4D4D4`},children:`: `}),_jsx(_components.span,{style:{color:`#CE9178`,\"--shiki-dark\":`#CE9178`},children:`\"PartialFillLimitOrderReactor\"`}),_jsx(_components.span,{style:{color:`#D4D4D4`,\"--shiki-dark\":`#D4D4D4`},children:`,`})]}),`\n`,_jsxs(_components.span,{className:`line`,children:[_jsx(_components.span,{style:{color:`#9CDCFE`,\"--shiki-dark\":`#9CDCFE`},children:`  \"version\"`}),_jsx(_components.span,{style:{color:`#D4D4D4`,\"--shiki-dark\":`#D4D4D4`},children:`: `}),_jsx(_components.span,{style:{color:`#CE9178`,\"--shiki-dark\":`#CE9178`},children:`\"1\"`}),_jsx(_components.span,{style:{color:`#D4D4D4`,\"--shiki-dark\":`#D4D4D4`},children:`,`})]}),`\n`,_jsxs(_components.span,{className:`line`,children:[_jsx(_components.span,{style:{color:`#9CDCFE`,\"--shiki-dark\":`#9CDCFE`},children:`  \"chainId\"`}),_jsx(_components.span,{style:{color:`#D4D4D4`,\"--shiki-dark\":`#D4D4D4`},children:`: `}),_jsx(_components.span,{style:{color:`#B5CEA8`,\"--shiki-dark\":`#B5CEA8`},children:`296`}),_jsx(_components.span,{style:{color:`#D4D4D4`,\"--shiki-dark\":`#D4D4D4`},children:`,`})]}),`\n`,_jsxs(_components.span,{className:`line`,children:[_jsx(_components.span,{style:{color:`#9CDCFE`,\"--shiki-dark\":`#9CDCFE`},children:`  \"verifyingContract\"`}),_jsx(_components.span,{style:{color:`#D4D4D4`,\"--shiki-dark\":`#D4D4D4`},children:`: `}),_jsx(_components.span,{style:{color:`#CE9178`,\"--shiki-dark\":`#CE9178`},children:`\"0xA09dB478fF54e5CB6925E19847d5c2d11Ef97cF0\"`})]}),`\n`,_jsx(_components.span,{className:`line`,children:_jsx(_components.span,{style:{color:`#D4D4D4`,\"--shiki-dark\":`#D4D4D4`},children:`}`})}),`\n`]})})}),`\n`,_jsxs(_components.p,{children:[`Advanced clients can submit cancellations directly to the reactor on-chain; see `,_jsx(_components.a,{href:`/api-reference/orderbook/orders`,children:`Orders and signing`}),`.`]}),`\n`,_jsx(Heading,{level:`3`,id:`staking-and-farming`,children:`Staking and farming`}),`\n`,_jsxs(Table,{children:[_jsx(_components.thead,{children:_jsxs(_components.tr,{children:[_jsx(_components.th,{children:`Contract`}),_jsx(_components.th,{children:`Hedera ID`}),_jsx(_components.th,{children:`Purpose`})]})}),_jsxs(_components.tbody,{children:[_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`Mothership`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.1460199`,children:`0.0.1460199`})}),_jsxs(_components.td,{children:[`SAUCE single-sided staking (`,_jsx(_components.code,{children:`enter`}),`, `,_jsx(_components.code,{children:`leave`}),`)`]})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`Masterchef`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.1077627`,children:`0.0.1077627`})}),_jsxs(_components.td,{children:[`Yield farms (`,_jsx(_components.code,{children:`deposit`}),`, `,_jsx(_components.code,{children:`withdraw`}),`, `,_jsx(_components.code,{children:`pendingSauce`}),`)`]})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`StakeToSetter`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.1456973`,children:`0.0.1456973`})}),_jsx(_components.td,{children:`Staking configuration`})]})]})]}),`\n`,_jsx(Heading,{level:`3`,id:`fee-routing-and-governance`,children:`Fee routing and governance`}),`\n`,_jsxs(Table,{children:[_jsx(_components.thead,{children:_jsxs(_components.tr,{children:[_jsx(_components.th,{children:`Contract`}),_jsx(_components.th,{children:`Hedera ID`}),_jsx(_components.th,{children:`Purpose`})]})}),_jsxs(_components.tbody,{children:[_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`BrewsaucerV2`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.9575119`,children:`0.0.9575119`})}),_jsx(_components.td,{children:`Protocol fee conversion to SAUCE`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`BrewsaucerV1 (deprecated)`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.1485296`,children:`0.0.1485296`})}),_jsx(_components.td,{children:`Superseded by BrewsaucerV2`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucePaymentSplitter`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.10834473`,children:`0.0.10834473`})}),_jsx(_components.td,{children:`Phase 1 Masterchef devcut: 30% burn, 70% existing non-staking route`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`sauceSplitter (legacy)`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.1462981`,children:`0.0.1462981`})}),_jsx(_components.td,{children:`Previous Masterchef devcut recipient, superseded in Phase 1`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`hbarSplitter`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.1462986`,children:`0.0.1462986`})}),_jsx(_components.td,{children:`Fee distribution splitter`})]})]})]}),`\n`,_jsxs(_components.p,{children:[`SaucePaymentSplitter has 1,000,000 shares: 700,000 belong to the existing non-staking recipient `,_jsx(_components.code,{children:`0.0.1062644`}),`, and 300,000 belong to `,_jsx(_components.code,{children:`0xdead000000000000000000000000000000000000`}),`. This is a pull-payment splitter: `,_jsx(_components.code,{children:`release(account)`}),` transfers an entitled payee’s available SAUCE, so a deposit does not itself forward the funds. See `,_jsx(_components.a,{href:`/tokenomics/overview#devcut-and-additional-burn`,children:`devcut and additional burn`}),` for the economic allocation.`]}),`\n`,_jsx(_components.p,{children:`Governance submissions do not use one permanent “proposal creator” account. Historical Labs submissions used:`}),`\n`,_jsxs(_components.ul,{children:[`\n`,_jsxs(_components.li,{children:[_jsx(_components.code,{children:`0.0.7281411`}),` for the 2024 Topic 103 record.`]}),`\n`,_jsxs(_components.li,{children:[_jsx(_components.code,{children:`0.0.4543385`}),` for later submissions.`]}),`\n`,_jsxs(_components.li,{children:[_jsx(_components.code,{children:`0.0.10035210`}),` for Topics 330–385.`]}),`\n`]}),`\n`,_jsxs(_components.p,{children:[`Always verify the submitter on the live `,_jsx(_components.a,{href:`https://www.saucerswap.finance/governance`,children:`governance app`}),` for the specific proposal; do not treat a historical account as a current role.`]}),`\n`,_jsx(Heading,{level:`3`,id:`vesting-genesis-allocation`,children:`Vesting (genesis allocation)`}),`\n`,_jsxs(Table,{children:[_jsx(_components.thead,{children:_jsxs(_components.tr,{children:[_jsx(_components.th,{children:`Contract`}),_jsx(_components.th,{children:`Hedera ID`})]})}),_jsxs(_components.tbody,{children:[_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`CoreDevelopmentVesting`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.1059453`,children:`0.0.1059453`})})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`AdvisorVesting`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.1059259`,children:`0.0.1059259`})})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`MarketingVesting`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.1059333`,children:`0.0.1059333`})})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`OperationsVesting`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.1059313`,children:`0.0.1059313`})})]})]})]}),`\n`,_jsx(_components.p,{children:`The vesting schedule ended July 16, 2025. Checked July 29, 2026: MarketingVesting retained 199,961.736852 SAUCE; the other three balances were zero. A residual balance is not an active vesting schedule.`}),`\n`,_jsx(Heading,{level:`3`,id:`whbar-and-wrappers`,children:`WHBAR and wrappers`}),`\n`,_jsxs(Table,{children:[_jsx(_components.thead,{children:_jsxs(_components.tr,{children:[_jsx(_components.th,{children:`Contract`}),_jsx(_components.th,{children:`Hedera ID`}),_jsx(_components.th,{children:`Purpose`})]})}),_jsxs(_components.tbody,{children:[_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`WHBAR`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.1456985`,children:`0.0.1456985`})}),_jsx(_components.td,{children:`Wrapped HBAR contract`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`— WHBAR token`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/token/0.0.1456986`,children:`0.0.1456986`})}),_jsx(_components.td,{children:`The WHBAR HTS token`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`WhbarHelper`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.5808826`,children:`0.0.5808826`})}),_jsxs(_components.td,{children:[`Safe wrap and unwrap helper — see `,_jsx(_components.a,{href:`/developers/whbar/overview`,children:`WHBAR overview`})]})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`WHBAR (deprecated)`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.1062663`,children:`0.0.1062663`})}),_jsx(_components.td,{children:`Legacy wrapped HBAR`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`— WHBAR token (deprecated)`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/token/0.0.1062664`,children:`0.0.1062664`})}),_jsx(_components.td,{children:`Legacy WHBAR HTS token`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`ERC20Wrapper`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/contract/0.0.9675688`,children:`0.0.9675688`})}),_jsx(_components.td,{children:`HTS to ERC20 wrapping`})]})]})]}),`\n`,_jsx(Heading,{level:`3`,id:`tokens`,children:`Tokens`}),`\n`,_jsxs(Table,{children:[_jsx(_components.thead,{children:_jsxs(_components.tr,{children:[_jsx(_components.th,{children:`Token`}),_jsx(_components.th,{children:`Hedera ID`})]})}),_jsxs(_components.tbody,{children:[_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SAUCE`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/token/0.0.731861`,children:`0.0.731861`})})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`xSAUCE`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/token/0.0.1460200`,children:`0.0.1460200`})})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`Electromagnetic PEC`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/token/0.0.732556`,children:`0.0.732556`})})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`Strong Nuclear PEC`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/token/0.0.732555`,children:`0.0.732555`})})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`Weak Nuclear PEC`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/token/0.0.732554`,children:`0.0.732554`})})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`Gravity PEC`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/token/0.0.732553`,children:`0.0.732553`})})]})]})]}),`\n`,_jsx(Heading,{level:`2`,id:`hedera-testnet`,children:`Hedera testnet`}),`\n`,_jsxs(Table,{children:[_jsx(_components.thead,{children:_jsxs(_components.tr,{children:[_jsx(_components.th,{children:`Contract`}),_jsx(_components.th,{children:`Hedera ID`}),_jsx(_components.th,{children:`Purpose`})]})}),_jsxs(_components.tbody,{children:[_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`WHBAR`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/contract/0.0.15057`,children:`0.0.15057`})}),_jsx(_components.td,{children:`Wrapped HBAR contract`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`— WHBAR token`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/token/0.0.15058`,children:`0.0.15058`})}),_jsx(_components.td,{children:`The WHBAR HTS token`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`WhbarHelper`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/contract/0.0.5286055`,children:`0.0.5286055`})}),_jsx(_components.td,{children:`Safe wrap and unwrap helper`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`WHBAR (deprecated)`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/contract/0.0.2230358`,children:`0.0.2230358`})}),_jsx(_components.td,{children:`Legacy wrapped HBAR`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`— WHBAR token (deprecated)`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/token/0.0.2230359`,children:`0.0.2230359`})}),_jsx(_components.td,{children:`Legacy WHBAR HTS token`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV1Factory`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/contract/0.0.9959`,children:`0.0.9959`})}),_jsx(_components.td,{children:`Creates V1 pools`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV1RouterV3`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/contract/0.0.19264`,children:`0.0.19264`})}),_jsx(_components.td,{children:`Current V1 router`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV1RouterWithFee`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/contract/0.0.4652955`,children:`0.0.4652955`})}),_jsx(_components.td,{children:`Fee-enabled router variant`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV1RouterV2 (deprecated)`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/contract/0.0.2230930`,children:`0.0.2230930`})}),_jsx(_components.td,{children:`Superseded by RouterV3`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`FeeTo`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/account/0.0.10060`,children:`0.0.10060`})}),_jsx(_components.td,{children:`Protocol fee collection account`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`Masterchef`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/contract/0.0.1179171`,children:`0.0.1179171`})}),_jsx(_components.td,{children:`Yield farms`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`Mothership`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/contract/0.0.1418650`,children:`0.0.1418650`})}),_jsx(_components.td,{children:`SAUCE single-sided staking`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SAUCE token`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/token/0.0.1183558`,children:`0.0.1183558`})}),_jsx(_components.td,{children:`Testnet SAUCE`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`xSAUCE token`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/token/0.0.1418651`,children:`0.0.1418651`})}),_jsx(_components.td,{children:`Testnet xSAUCE`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV2Factory`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/contract/0.0.1197038`,children:`0.0.1197038`})}),_jsx(_components.td,{children:`Creates V2 pools`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV2NonfungiblePositionManager`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/contract/0.0.1308184`,children:`0.0.1308184`})}),_jsx(_components.td,{children:`Liquidity position NFTs`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`— LP NFT token`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/token/0.0.1310436`,children:`0.0.1310436`})}),_jsx(_components.td,{children:`NFT collection for V2 positions`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV2SwapRouter`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/contract/0.0.1414040`,children:`0.0.1414040`})}),_jsx(_components.td,{children:`V2 swaps`})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`SaucerSwapV2QuoterV2`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/testnet/contract/0.0.1390002`,children:`0.0.1390002`})}),_jsx(_components.td,{children:`Gas-free swap quotes`})]})]})]}),`\n`,_jsxs(_components.p,{children:[`For the V3 testnet reactor, fetch `,_jsx(_components.code,{children:`https://testnet-orderbook-api.saucerswap.finance/signature/domain`}),` as shown above.`]}),`\n`,_jsx(Heading,{level:`2`,id:`cross-chain-sauce-—-axelar-its`,children:`Cross-chain SAUCE — Axelar ITS`}),`\n`,_jsxs(Table,{children:[_jsx(_components.thead,{children:_jsxs(_components.tr,{children:[_jsx(_components.th,{children:`Network`}),_jsx(_components.th,{children:`Asset`}),_jsx(_components.th,{children:`Address`})]})}),_jsxs(_components.tbody,{children:[_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`Hedera`}),_jsx(_components.td,{children:`Native SAUCE`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://hashscan.io/mainnet/token/0.0.731861`,children:`0.0.731861`})})]}),_jsxs(_components.tr,{children:[_jsx(_components.td,{children:`Base`}),_jsx(_components.td,{children:`Axelar ITS SAUCE`}),_jsx(_components.td,{\"data-numeric\":`true`,children:_jsx(_components.a,{href:`https://basescan.org/token/0xA4FF56eF7Ef4a2CaD03cFa130208C9BC1b45d293`,children:`0xA4FF56eF7Ef4a2CaD03cFa130208C9BC1b45d293`})})]})]})]}),`\n`,_jsx(Warning,{children:_jsx(_components.p,{children:`Axelar ITS SAUCE is the active cross-chain representation listed here. Do not use deprecated Hashport projections or addresses as substitutes for the native Hedera token or the Axelar ITS deployment.`})}),`\n`,_jsx(Heading,{level:`2`,id:`next-steps`,children:`Next steps`}),`\n`,_jsxs(CardGroup,{cols:2,children:[_jsx(Card,{title:`Developer quickstart`,href:`/developers/quickstart`,children:_jsx(_components.p,{children:`Call these contracts through the public mirror node.`})}),_jsx(Card,{title:`Security audits`,href:`/developers/security/audits`,children:_jsx(_components.p,{children:`Audit reports covering the deployed contracts.`})}),_jsx(Card,{title:`V2 swap operations`,href:`/developers/v2/swap/swap-quote`,children:_jsx(_components.p,{children:`Quote and swap against the V2 contracts.`})}),_jsx(Card,{title:`Orderbook API`,href:`/api-reference/orderbook/overview`,children:_jsx(_components.p,{children:`Trade the V3 order book programmatically.`})})]})]})}function MDXContent(props={}){const{wrapper:MDXLayout}={..._provideComponents(),...props.components};return MDXLayout?_jsx(MDXLayout,{...props,children:_jsx(_createMdxContent,{...props})}):_createMdxContent(props)}return{default:MDXContent};function _missingMdxReference(id,component){throw new Error(`Expected `+(component?`component`:`object`)+\" `\"+id+\"` to be defined: you likely forgot to import, pass, or provide it.\")}","frontmatter":{},"scope":{"codeStyling":"dark","config":{},"pageMetadata":{"title":"Contract deployments","description":"SaucerSwap contract and token IDs on Hedera mainnet and testnet, with explorer verification, Phase 1 fee routing, V3 signing, and SAUCE on Base.","href":"/developers/contracts"}}},"mdxSourceWithNoJs":null},"mdxExtracts":{"tableOfContents":[{"title":"Hedera mainnet","slug":"hedera-mainnet","depth":2,"children":[{"title":"V1 (AMM)","slug":"v1-amm","depth":3,"children":[]},{"title":"V2 (CLMM)","slug":"v2-clmm","depth":3,"children":[]},{"title":"V3 (order book)","slug":"v3-order-book","depth":3,"children":[]},{"title":"Staking and farming","slug":"staking-and-farming","depth":3,"children":[]},{"title":"Fee routing and governance","slug":"fee-routing-and-governance","depth":3,"children":[]},{"title":"Vesting (genesis allocation)","slug":"vesting-genesis-allocation","depth":3,"children":[]},{"title":"WHBAR and wrappers","slug":"whbar-and-wrappers","depth":3,"children":[]},{"title":"Tokens","slug":"tokens","depth":3,"children":[]}]},{"title":"Hedera testnet","slug":"hedera-testnet","depth":2,"children":[]},{"title":"Cross-chain SAUCE — Axelar ITS","slug":"cross-chain-sauce-—-axelar-its","depth":2,"children":[]},{"title":"Next steps","slug":"next-steps","depth":2,"children":[]}],"codeExamples":{}},"jsLinks":[],"subdomain":"saucerswaplabs","siteName":"SaucerSwap","title":"Contract deployments - SaucerSwap","contextualStarterQuestions":[],"navMaps":{"firstHrefInVersion":{},"firstHrefInLanguage":{}},"lastModified":"2026-09-07T18:59:26.623Z","originalFileLocation":"developers/contracts.mdx"},"headHtml":"\u003cscript data-mint-head>(function(){var d=document.documentElement,p=null;if(!p){try{p=localStorage.getItem(\"isDarkMode\")}catch(e){}if(p==='true')p='dark';else if(p==='false')p='light';if(p!=='light'\u0026\u0026p!=='dark'\u0026\u0026p!=='system')p=\"dark\"}var r=p==='system'?(matchMedia(\"(prefers-color-scheme: dark)\").matches?'dark':'light'):p;d.classList.remove(r==='dark'?'light':'dark');d.classList.add(r);d.setAttribute(\"data-theme-preference\",p)})();\u003c/script>\u003cmeta data-mint-head name=\"description\" content=\"SaucerSwap contract and token IDs on Hedera mainnet and testnet, with explorer verification, Phase 1 fee routing, V3 signing, and SAUCE on Base.\">\u003cmeta data-mint-head name=\"application-name\" content=\"SaucerSwap\">\u003cmeta data-mint-head name=\"generator\" content=\"Mintlify\">\u003clink data-mint-head rel=\"icon\" type=\"image/png\" sizes=\"192x192\" href=\"/mintlify-assets/_mintlify/favicons/saucerswaplabs/VZi9K1YN0LpqOCGw/_generated/favicon/android-chrome-192x192.png\" media=\"(prefers-color-scheme: light)\">\u003clink data-mint-head rel=\"apple-touch-icon\" type=\"image/png\" sizes=\"180x180\" href=\"/mintlify-assets/_mintlify/favicons/saucerswaplabs/VZi9K1YN0LpqOCGw/_generated/favicon/apple-touch-icon.png\">\u003clink data-mint-head rel=\"icon\" type=\"image/png\" sizes=\"16x16\" href=\"/mintlify-assets/_mintlify/favicons/saucerswaplabs/VZi9K1YN0LpqOCGw/_generated/favicon/favicon-16x16.png\" media=\"(prefers-color-scheme: light)\">\u003clink data-mint-head rel=\"icon\" type=\"image/png\" sizes=\"32x32\" href=\"/mintlify-assets/_mintlify/favicons/saucerswaplabs/VZi9K1YN0LpqOCGw/_generated/favicon/favicon-32x32.png\" media=\"(prefers-color-scheme: light)\">\u003clink data-mint-head rel=\"shortcut icon\" type=\"image/x-icon\" href=\"/mintlify-assets/_mintlify/favicons/saucerswaplabs/VZi9K1YN0LpqOCGw/_generated/favicon/favicon.ico\" media=\"(prefers-color-scheme: light)\">\u003clink data-mint-head rel=\"icon\" type=\"image/png\" sizes=\"192x192\" href=\"/mintlify-assets/_mintlify/favicons/saucerswaplabs/VZi9K1YN0LpqOCGw/_generated/favicon-dark/android-chrome-192x192.png\" media=\"(prefers-color-scheme: dark)\">\u003clink data-mint-head rel=\"icon\" type=\"image/png\" sizes=\"16x16\" href=\"/mintlify-assets/_mintlify/favicons/saucerswaplabs/VZi9K1YN0LpqOCGw/_generated/favicon-dark/favicon-16x16.png\" media=\"(prefers-color-scheme: dark)\">\u003clink data-mint-head rel=\"icon\" type=\"image/png\" sizes=\"32x32\" href=\"/mintlify-assets/_mintlify/favicons/saucerswaplabs/VZi9K1YN0LpqOCGw/_generated/favicon-dark/favicon-32x32.png\" media=\"(prefers-color-scheme: dark)\">\u003clink data-mint-head rel=\"shortcut icon\" type=\"image/x-icon\" href=\"/mintlify-assets/_mintlify/favicons/saucerswaplabs/VZi9K1YN0LpqOCGw/_generated/favicon-dark/favicon.ico\" media=\"(prefers-color-scheme: dark)\">\u003cmeta data-mint-head property=\"og:title\" content=\"Contract deployments - SaucerSwap\">\u003cmeta data-mint-head property=\"og:description\" content=\"SaucerSwap contract and token IDs on Hedera mainnet and testnet, with explorer verification, Phase 1 fee routing, V3 signing, and SAUCE on Base.\">\u003cmeta data-mint-head property=\"og:site_name\" content=\"SaucerSwap\">\u003cmeta data-mint-head property=\"og:url\" content=\"https://docs.saucerswap.finance/developers/contracts\">\u003cmeta data-mint-head property=\"og:type\" content=\"website\">\u003cmeta data-mint-head property=\"og:image\" content=\"https://saucerswaplabs.mintlify.site/_mintlify/api/og/v2?division=Getting+started\u0026amp;title=Contract+deployments\u0026amp;description=SaucerSwap+contract+and+token+IDs+on+Hedera+mainnet+and+testnet%2C+with+explorer+verification%2C+Phase+1+fee+routing%2C+V3+signing%2C+and+SAUCE+on+Base.\u0026amp;theme=6c53732fc5ca1967fa0a7f4f\u0026amp;signature=9a1d1eddfb63c9448c450bc09b5be8ae2d9fa238b8efde42184d848614128daa\">\u003cmeta data-mint-head property=\"og:image:width\" content=\"1200\">\u003cmeta data-mint-head property=\"og:image:height\" content=\"630\">\u003cmeta data-mint-head name=\"twitter:card\" content=\"summary_large_image\">\u003cmeta data-mint-head name=\"twitter:title\" content=\"Contract deployments - SaucerSwap\">\u003cmeta data-mint-head name=\"twitter:description\" content=\"SaucerSwap contract and token IDs on Hedera mainnet and testnet, with explorer verification, Phase 1 fee routing, V3 signing, and SAUCE on Base.\">\u003cmeta data-mint-head name=\"twitter:image\" content=\"https://saucerswaplabs.mintlify.site/_mintlify/api/og/v2?division=Getting+started\u0026amp;title=Contract+deployments\u0026amp;description=SaucerSwap+contract+and+token+IDs+on+Hedera+mainnet+and+testnet%2C+with+explorer+verification%2C+Phase+1+fee+routing%2C+V3+signing%2C+and+SAUCE+on+Base.\u0026amp;theme=6c53732fc5ca1967fa0a7f4f\u0026amp;signature=9a1d1eddfb63c9448c450bc09b5be8ae2d9fa238b8efde42184d848614128daa\">\u003cmeta data-mint-head name=\"twitter:image:width\" content=\"1200\">\u003cmeta data-mint-head name=\"twitter:image:height\" content=\"630\">\u003cmeta data-mint-head name=\"msapplication-config\" content=\"/mintlify-assets/_mintlify/favicons/saucerswaplabs/VZi9K1YN0LpqOCGw/_generated/favicon/browserconfig.xml\">\u003cmeta data-mint-head name=\"apple-mobile-web-app-title\" content=\"SaucerSwap\">\u003cmeta data-mint-head name=\"msapplication-TileColor\" content=\"#147638\">\u003clink data-mint-head rel=\"canonical\" href=\"https://docs.saucerswap.finance/developers/contracts\">\u003clink data-mint-head rel=\"alternate\" type=\"application/xml\" href=\"/sitemap.xml\">\u003clink data-mint-head rel=\"alternate\" type=\"text/markdown\" href=\"/developers/contracts.md\">\u003cscript data-mint-head type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"Organization\",\"@id\":\"https://docs.saucerswap.finance/#organization\",\"name\":\"SaucerSwap\",\"url\":\"https://docs.saucerswap.finance\",\"logo\":{\"@type\":\"ImageObject\",\"url\":\"https://mintcdn.com/saucerswaplabs/WgbLH3-BEEASvtv_/logo/light.svg?fit=max\u0026auto=format\u0026n=WgbLH3-BEEASvtv_\u0026q=85\u0026s=8c0ed1726e280507a5a5b4ccbd0a0b45\"}},{\"@type\":\"WebSite\",\"@id\":\"https://docs.saucerswap.finance#website\",\"name\":\"SaucerSwap\",\"url\":\"https://docs.saucerswap.finance\",\"publisher\":{\"@id\":\"https://docs.saucerswap.finance/#organization\"}},{\"@type\":\"WebPage\",\"@id\":\"https://docs.saucerswap.finance/developers/contracts#webpage\",\"url\":\"https://docs.saucerswap.finance/developers/contracts\",\"name\":\"Contract deployments\",\"description\":\"SaucerSwap contract and token IDs on Hedera mainnet and testnet, with explorer verification, Phase 1 fee routing, V3 signing, and SAUCE on Base.\",\"dateModified\":\"2026-09-07T18:59:26.623Z\",\"isPartOf\":{\"@id\":\"https://docs.saucerswap.finance#website\"},\"breadcrumb\":{\"@id\":\"https://docs.saucerswap.finance/developers/contracts#breadcrumb\"}},{\"@type\":\"BreadcrumbList\",\"@id\":\"https://docs.saucerswap.finance/developers/contracts#breadcrumb\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"Getting started\",\"item\":\"https://docs.saucerswap.finance/developers/overview\"},{\"@type\":\"ListItem\",\"position\":2,\"name\":\"Contract deployments\",\"item\":\"https://docs.saucerswap.finance/developers/contracts\"}]},{\"@type\":[\"Article\",\"TechArticle\"],\"@id\":\"https://docs.saucerswap.finance/developers/contracts#article\",\"headline\":\"Contract deployments\",\"name\":\"Contract deployments\",\"description\":\"SaucerSwap contract and token IDs on Hedera mainnet and testnet, with explorer verification, Phase 1 fee routing, V3 signing, and SAUCE on Base.\",\"url\":\"https://docs.saucerswap.finance/developers/contracts\",\"mainEntityOfPage\":{\"@id\":\"https://docs.saucerswap.finance/developers/contracts#webpage\"},\"dateModified\":\"2026-09-07T18:59:26.623Z\",\"publisher\":{\"@id\":\"https://docs.saucerswap.finance/#organization\"},\"isPartOf\":{\"@id\":\"https://docs.saucerswap.finance#website\"}}]}\u003c/script>\u003cscript data-mint-head type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"SaucerSwap\",\"publisher\":{\"@type\":\"Organization\",\"name\":\"SaucerSwap\"},\"provider\":{\"@type\":\"Organization\",\"name\":\"Mintlify\",\"url\":\"https://mintlify.com\"}}\u003c/script>","agentPointerHref":"/developers/contracts.md","siteName":"SaucerSwap","nav":{"global":{"anchors":[{"anchor":"Changelog","icon":"clock-rotate-left","href":"/changelog"},{"anchor":"Launch app","icon":"rocket","href":"https://www.saucerswap.finance/swap"}]},"tabs":[{"tab":"Learn","icon":"graduation-cap","pages":[{"title":"Learn","href":""}]},{"tab":"Protocol","icon":"diagram-project","pages":[{"title":"Protocol","href":"/protocol/overview"}]},{"tab":"Developers","icon":"code","groups":[{"group":"Getting started","pages":[{"title":"Developer overview","href":"/developers/overview"},{"title":"Developer quickstart","description":"Make your first SaucerSwap API calls in minutes: fetch token data and pools from the REST API and get a live on-chain swap quote from QuoterV2.","href":"/developers/quickstart"},{"title":"Contract deployments","href":"/developers/contracts"}]},{"group":"V1 guides","pages":[{"group":"Swap","pages":[{"title":"Swap quote (V1)","description":"Get SaucerSwap V1 swap quotes with the getAmountsOut and getAmountsIn functions through the Hedera JSON-RPC relay or mirror node, at no gas cost.","href":"/developers/v1/swap/swap-quote"},{"title":"Swap HBAR for tokens (V1)","href":"/developers/v1/swap/swap-hbar-for-tokens"},{"title":"Swap tokens for HBAR (V1)","href":"/developers/v1/swap/swap-tokens-for-hbar"},{"title":"Swap tokens for tokens (V1)","href":"/developers/v1/swap/swap-tokens-for-tokens"},{"title":"Track swap events (V1)","href":"/developers/v1/swap/track-swap-events"}]},{"group":"Liquidity","pages":[{"title":"V1 liquidity operations","href":"/developers/v1/liquidity/overview"},{"title":"Adding liquidity (V1)","href":"/developers/v1/liquidity/adding-liquidity"},{"title":"Removing liquidity (V1)","href":"/developers/v1/liquidity/removing-liquidity"},{"title":"Create a new pool (V1)","href":"/developers/v1/liquidity/create-a-new-pool"},{"title":"Check if a pool exists (V1)","href":"/developers/v1/liquidity/check-if-a-pool-exists"},{"title":"Fetch all pools (V1)","href":"/developers/v1/liquidity/fetch-all-pools"},{"title":"Get pool reserves (V1)","href":"/developers/v1/liquidity/get-pool-reserves"},{"title":"Pool creation fee (V1)","href":"/developers/v1/liquidity/pool-creation-fee"},{"title":"Track pool updates (V1)","href":"/developers/v1/liquidity/track-pool-updates"}]}]},{"group":"V2 guides","pages":[{"group":"Swap","pages":[{"title":"Swap quote (V2)","href":"/developers/v2/swap/swap-quote"},{"title":"Swap HBAR for tokens (V2)","href":"/developers/v2/swap/swap-hbar-for-tokens"},{"title":"Swap tokens for HBAR (V2)","href":"/developers/v2/swap/swap-tokens-for-hbar"},{"title":"Swap tokens for tokens (V2)","href":"/developers/v2/swap/swap-tokens-for-tokens"},{"title":"Track swap events (V2)","href":"/developers/v2/swap/track-swap-events"}]},{"group":"Liquidity","pages":[{"title":"New liquidity position (V2)","href":"/developers/v2/liquidity/new-liquidity-position"},{"title":"Increasing liquidity (V2)","href":"/developers/v2/liquidity/increasing-liquidity"},{"title":"Decreasing liquidity (V2)","href":"/developers/v2/liquidity/decreasing-liquidity"},{"title":"Claiming fees (V2)","href":"/developers/v2/liquidity/claiming-fees"},{"title":"Get user positions (V2)","href":"/developers/v2/liquidity/get-user-positions"},{"title":"Liquidity position fee (V2)","href":"/developers/v2/liquidity/liquidity-position-fee"},{"title":"Fetch all pools (V2)","href":"/developers/v2/liquidity/fetch-all-pools"},{"title":"Fetch pool token ratio (V2)","href":"/developers/v2/liquidity/fetch-pool-token-ratio"},{"title":"Check if a pool exists (V2)","href":"/developers/v2/liquidity/check-if-a-pool-exists"}]}]},{"group":"V3 order book","tag":"NEW","pages":[{"title":"TypeScript bot client","href":"/developers/orderbook/typescript-client"}]},{"group":"More guides","pages":[{"group":"Staking","pages":[{"title":"Single-sided staking operations","href":"/developers/staking/single-sided-staking"},{"title":"Yield farming operations","href":"/developers/staking/yield-farming"}]},{"group":"WHBAR","pages":[{"title":"WHBAR overview","href":"/developers/whbar/overview"},{"title":"Wrap HBAR for WHBAR","href":"/developers/whbar/wrap-hbar-for-whbar"},{"title":"Unwrap WHBAR for HBAR","href":"/developers/whbar/unwrap-whbar-for-hbar"}]},{"title":"SaucerSwap Widget","href":"/widget"}]},{"group":"Security","pages":[{"title":"Security audits","href":"/developers/security/audits"},{"title":"Bug bounty","href":"/developers/security/bug-bounty"}]},{"group":"AI","pages":[{"title":"Build with AI","href":"/developers/ai"}]}]},{"tab":"API Reference","icon":"brackets-curly","pages":[{"title":"API Reference","href":"/api-reference/overview"}]},{"tab":"Resources","icon":"box-archive","pages":[{"title":"Resources","href":"/resources/for-projects"}]}]},"basePath":"","title":"Contract deployments - SaucerSwap","deploymentId":"dpl_XLevHnGPjzxq9mbREha5Faad63Sp","buildId":"dpl_XLevHnGPjzxq9mbREha5Faad63Sp","dynamics":[],"chunks":[]}
