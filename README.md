@@ -43,6 +43,26 @@ npm run build      # production build (Turbopack)
   into the GSAP ticker. Both disabled entirely under reduced motion.
 - **lucide-react** — the single icon set.
 
+### Wallet + real signing
+
+The header connects any injected EVM wallet (EIP-1193 — MetaMask, Rabby, Brave; no SDK
+dependency) and guards the Sepolia chain. In the floor's Guardrail tab, the connected
+wallet **signs the real EIP-712 `SwapAuth`** the hook consumes, and `POST
+/api/hook/verify-swapauth` verifies it server-side with the hook's exact check order —
+deadline ≤ 300s, exact-input, signature recovery to the agent, live onchain nonce read,
+live `isAuthorized` read. To enable end-to-end signing against the demo pool, run
+`Contracts/contracts/scripts/demoAllowedAndBlocked.ts` once and set
+`NEXT_PUBLIC_DEMO_ROUTER_ADDRESS` + `NEXT_PUBLIC_DEMO_POOL_ID` from its output. The x402
+(Hedera-side) payer requires a Hedera wallet integration — the 402 requirements served by
+`/quote` are real and settlement is delegated to the configured Blocky402 facilitator.
+
+### Function status — checkable certainty
+
+`GET /api/selftest` runs every backend function against its real dependency and
+`/status` renders the live matrix: engine determinism (byte-identical hash), snapshot
+integrity (integer micro-USDC), the real 402 quote flow, the evolution admin gate, live
+hook RPC reads, and mirror-feed configuration. Critical checks pass ⇒ `ok: true`.
+
 ### Money is bigint micro-USDC
 
 Every P&L figure is computed in **integer micro-USDC** (`1_000_000n = $1.00`) with no floats

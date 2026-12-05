@@ -10,6 +10,7 @@ const COLUMNS = [
       { href: "/agents", label: "Fleet Directory" },
       { href: "/evolution", label: "Evolution Engine" },
       { href: "/protocol", label: "Protocol Architecture" },
+      { href: "/status", label: "Function Status" },
     ],
   },
   {
