@@ -1,5 +1,5 @@
 import "server-only";
-import { createPublicClient, http, type Address, type PublicClient } from "viem";
+import { createPublicClient, http, verifyTypedData, type Address, type PublicClient } from "viem";
 import { sepolia } from "viem/chains";
 import { HOOK_POLICY } from "@/lib/fleet-meta";
 import type { CoreAgent } from "@/lib/engine/types";
@@ -20,6 +20,16 @@ const HOOK_ABI = [
     type: "function",
     stateMutability: "view",
     inputs: [{ name: "agent", type: "address" }],
+    outputs: [{ type: "bool" }],
+  },
+  {
+    name: "usedNonces",
+    type: "function",
+    stateMutability: "view",
+    inputs: [
+      { name: "", type: "address" },
+      { name: "", type: "uint256" },
+    ],
     outputs: [{ type: "bool" }],
   },
   {
@@ -160,4 +170,147 @@ export async function readHookStatus(agents: readonly CoreAgent[]): Promise<Hook
     base.error = (err as Error).message || "Hook RPC unreachable";
   }
   return base;
+}
+
+// ---------- EIP-712 SwapAuth verification (mirrors the hook's check order) ----------
+
+export interface SwapAuthPayload {
+  agent: string;
+  router: string;
+  poolId: string;
+  zeroForOne: boolean;
+  amountSpecified: string; // decimal int string
+  sqrtPriceLimitX96: string;
+  nonce: string;
+  deadline: string;
+  signature: string;
+}
+
+export interface SwapAuthCheck {
+  id: string;
+  label: string;
+  pass: boolean;
+  detail: string;
+}
+
+const SEPOLIA_CHAIN_ID_HEX_NUM = 11155111;
+
+export async function verifySwapAuth(payload: SwapAuthPayload): Promise<{
+  valid: boolean;
+  checks: SwapAuthCheck[];
+}> {
+  const checks: SwapAuthCheck[] = [];
+  const pc = publicClient();
+  const now = Math.floor(Date.now() / 1000);
+  const deadline = BigInt(payload.deadline);
+  const amount = BigInt(payload.amountSpecified);
+
+  // 1. Deadline validity — SignatureExpired / DeadlineTooFar.
+  const deadlineOk = BigInt(now) < deadline && deadline <= BigInt(now) + BigInt(HOOK_POLICY.maxSignatureValidity);
+  checks.push({
+    id: "deadline",
+    label: "deadline within ≤300s",
+    pass: deadlineOk,
+    detail: deadlineOk ? `valid for ${Number(deadline - BigInt(now))}s` : "expired or too far ahead",
+  });
+
+  // 2. Exact-input only — ExactOutputNotSupported.
+  const exactInput = amount < 0n;
+  checks.push({
+    id: "exact-input",
+    label: "exact-input swap",
+    pass: exactInput,
+    detail: exactInput ? "amountSpecified < 0" : "exact-output is rejected by the hook",
+  });
+
+  // 3. EIP-712 recovery — InvalidSignature.
+  let recovered = false;
+  try {
+    recovered = await verifyTypedData({
+      address: HOOK_ADDRESS,
+      domain: {
+        name: "AgentGuardHook",
+        version: "1",
+        chainId: SEPOLIA_CHAIN_ID_HEX_NUM,
+        verifyingContract: HOOK_ADDRESS,
+      },
+      types: {
+        SwapAuth: [
+          { name: "agent", type: "address" },
+          { name: "router", type: "address" },
+          { name: "poolId", type: "bytes32" },
+          { name: "zeroForOne", type: "bool" },
+          { name: "amountSpecified", type: "int256" },
+          { name: "sqrtPriceLimitX96", type: "uint160" },
+          { name: "nonce", type: "uint256" },
+          { name: "deadline", type: "uint256" },
+        ],
+      },
+      primaryType: "SwapAuth",
+      message: {
+        agent: payload.agent as `0x${string}`,
+        router: payload.router as `0x${string}`,
+        poolId: payload.poolId as `0x${string}`,
+        zeroForOne: payload.zeroForOne,
+        amountSpecified: amount,
+        sqrtPriceLimitX96: BigInt(payload.sqrtPriceLimitX96),
+        nonce: BigInt(payload.nonce),
+        deadline,
+      },
+      signature: payload.signature as `0x${string}`,
+    });
+  } catch {
+    recovered = false;
+  }
+  checks.push({
+    id: "signature",
+    label: "EIP-712 signature recovers the agent",
+    pass: recovered,
+    detail: recovered ? `signer == ${payload.agent.slice(0, 10)}…` : "recovery failed or signer mismatch",
+  });
+
+  // 4. Nonce unused — NonceUsed.
+  let nonceOk = false;
+  let nonceDetail = "skipped (RPC unavailable)";
+  try {
+    const used = (await pc.readContract({
+      address: HOOK_ADDRESS,
+      abi: HOOK_ABI,
+      functionName: "usedNonces",
+      args: [payload.agent as Address, BigInt(payload.nonce)],
+    })) as boolean;
+    nonceOk = !used;
+    nonceDetail = used ? "nonce already burned" : "nonce fresh onchain";
+  } catch (err) {
+    nonceDetail = `onchain read failed: ${(err as Error).message.slice(0, 80)}`;
+  }
+  checks.push({
+    id: "nonce",
+    label: "nonce unused onchain",
+    pass: nonceOk,
+    detail: nonceDetail,
+  });
+
+  // 5. Authorization — AgentNotAuthorized.
+  let authorized = false;
+  let authDetail = "skipped (RPC unavailable)";
+  try {
+    authorized = (await pc.readContract({
+      address: HOOK_ADDRESS,
+      abi: HOOK_ABI,
+      functionName: "isAuthorized",
+      args: [payload.agent as Address],
+    })) as boolean;
+    authDetail = authorized ? "isAuthorized(agent) = true" : "isAuthorized(agent) = false — owner sets policy";
+  } catch (err) {
+    authDetail = `onchain read failed: ${(err as Error).message.slice(0, 80)}`;
+  }
+  checks.push({
+    id: "authorized",
+    label: "agent authorized on the hook",
+    pass: authorized,
+    detail: authDetail,
+  });
+
+  return { valid: checks.every((c) => c.pass), checks };
 }

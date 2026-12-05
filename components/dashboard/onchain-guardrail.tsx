@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { Check, X, ArrowUpRight } from "lucide-react";
 import { NetworkBadge } from "@/components/ui/badge";
-import { CtaButton } from "@/components/ui/cta";
 import { formatUsdcAbsolute } from "@/lib/format";
 import type { HookStatusDTO } from "@/lib/server/hook";
+import { SwapAuthPanel } from "@/components/dashboard/swapauth-panel";
 
 /**
  * Onchain guardrail status — real reads from the deployed AgentGuardHook v2
@@ -136,10 +136,11 @@ export function OnchainGuardrail() {
         </>
       )}
 
-      {!status && !error && (
-        <CtaButton variant="outline" size="sm" className="self-start" onClick={() => window.location.reload()}>
-          Reload hook status
-        </CtaButton>
+      {!status && !error && <p className="text-[12px] text-ink-muted">No hook data yet.</p>}
+
+      {/* The real SwapAuth signing + server verification loop */}
+      {status && !status.error && (
+        <SwapAuthPanel authorizedAgents={status.agents.filter((a) => a.authorized).map((a) => a.evmAddress)} />
       )}
     </div>
   );
