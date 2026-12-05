@@ -75,7 +75,7 @@ with a `+`/`−` sign (color-blind safe).
   embedded in the SVG file comments; the mark reads cleanly at emoji sizes, which is
   why it survives favicon scaling.
 - `app/icon.svg` — favicon (dark tile + halo gradient + recolored mark).
-  `public/mark.svg` — bare mark. `public/logo.svg` — full lockup for README and
-  social embeds.
+  `public/mark.svg` — bare mark. `public/brand-lockup.svg` — full lockup for
+  README and social embeds.
 - The OG image (`app/opengraph-image.tsx`) keeps the abstract helix geometry as a
   backdrop motif.
