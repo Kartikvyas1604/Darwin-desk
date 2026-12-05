@@ -1,9 +1,10 @@
 import type { SVGProps } from "react";
 
 /**
- * DarwinDesk brand mark — a double helix in phosphor green. Single source of
- * truth for the mark across header, footer, error views and OG artwork.
- * Matches public/mark.svg and app/icon.svg (favicon).
+ * DarwinDesk brand mark — a weaving double helix (two sine strands, phase +π,
+ * with rungs at the outer bulges). Single source of truth for the mark across
+ * header, footer, error views and OG artwork. Matches public/mark.svg and
+ * app/icon.svg (favicon).
  */
 export function LogoMark({ className, ...rest }: SVGProps<SVGSVGElement>) {
   return (
@@ -15,11 +16,21 @@ export function LogoMark({ className, ...rest }: SVGProps<SVGSVGElement>) {
       className={className}
       {...rest}
     >
-      <path d="M6 2 C16 8, 8 16, 18 22" stroke="#3BF08B" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M18 2 C8 8, 16 16, 6 22" stroke="#E6F1E8" strokeWidth="1.8" strokeLinecap="round" opacity="0.55" />
-      <path d="M9.6 6.4 H14.4" stroke="#E6F1E8" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
-      <path d="M8.2 12 H15.8" stroke="#E6F1E8" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
-      <path d="M9.6 17.6 H14.4" stroke="#E6F1E8" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
+      <path
+        d="M12 1.5 C5 4, 5 10, 12 12 C19 14, 19 20, 12 22.5"
+        stroke="#3BF08B"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 1.5 C19 4, 19 10, 12 12 C5 14, 5 20, 12 22.5"
+        stroke="#E6F1E8"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        opacity="0.6"
+      />
+      <path d="M7.4 6.9 H16.6" stroke="#E6F1E8" strokeWidth="1.5" strokeLinecap="round" opacity="0.75" />
+      <path d="M7.4 17.1 H16.6" stroke="#E6F1E8" strokeWidth="1.5" strokeLinecap="round" opacity="0.75" />
     </svg>
   );
 }

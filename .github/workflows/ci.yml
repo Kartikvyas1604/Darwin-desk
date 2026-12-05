@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npx eslint .
+      - name: Honest-claims gate
+        run: "! grep -rnEi \"(guaranteed profit|risk-free|tamper-proof|fully audited|zero hallucination|100% safe)\" app/ components/ lib/ hooks/ README.md"
+      - name: Production build
+        run: npm run build

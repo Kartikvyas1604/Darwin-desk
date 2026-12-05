@@ -31,11 +31,11 @@ export default function OpengraphImage() {
             fill="none"
             style={{ border: "1px solid #2a3d2f", borderRadius: 12, backgroundColor: "#0b110d" }}
           >
-            <path d="M6 2 C16 8, 8 16, 18 22" stroke="#3bf08b" strokeWidth="1.8" strokeLinecap="round" />
-            <path d="M18 2 C8 8, 16 16, 6 22" stroke="#e6f1e8" strokeWidth="1.8" strokeLinecap="round" opacity="0.55" />
-            <path d="M9.6 6.4 H14.4" stroke="#e6f1e8" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
-            <path d="M8.2 12 H15.8" stroke="#e6f1e8" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
-            <path d="M9.6 17.6 H14.4" stroke="#e6f1e8" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
+            <path d="M12 1.5 C5 4, 5 10, 12 12 C19 14, 19 20, 12 22.5" stroke="#3bf08b" strokeWidth="1.8" strokeLinecap="round" />
+            <path d="M12 1.5 C19 4, 19 10, 12 12 C5 14, 5 20, 12 22.5" stroke="#e6f1e8" strokeWidth="1.8" strokeLinecap="round" opacity="0.55" />
+            <path d="M7.4 6.9 H16.6" stroke="#e6f1e8" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
+            <path d="M6.75 12 H17.25" stroke="#e6f1e8" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
+            <path d="M7.4 17.1 H16.6" stroke="#e6f1e8" strokeWidth="1.4" strokeLinecap="round" opacity="0.7" />
           </svg>
           <div style={{ display: "flex", fontSize: 34, fontWeight: 600 }}>
             darwindesk<span style={{ color: "#3bf08b" }}>.eth</span>
