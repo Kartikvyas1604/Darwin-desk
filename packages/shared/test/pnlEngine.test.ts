@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
-  computeEpochPnl, computeFleetSnapshot, dedupeByTxRef, marginBps, nextPrice, serializeHcsEvent,
+  PRICE_FLOOR, computeEpochPnl, computeFleetSnapshot, dedupeByTxRef, marginBps, nextPrice, serializeHcsEvent,
 } from "../src/pnlEngine.ts";
-import { BUILDER_WALLETS, GOLDEN_VECTORS, ev } from "../src/goldenVectors.ts";
+import { BUILDER_WALLETS, GOLDEN_VECTORS, agent, ev } from "../src/goldenVectors.ts";
 
 for (const v of GOLDEN_VECTORS) {
   test(`golden vector ${v.name}`, () => {
@@ -89,4 +89,27 @@ test("serializer rejects self counterparty on REVENUE_X402 and bad reasonHash", 
   const e = ev(1, "g", "REVENUE_X402", "10", "self", "t");
   assert.throws(() => serializeHcsEvent(e), /self/);
   assert.throws(() => serializeHcsEvent({ ...e, counterparty: "0.0.5", reasonHash: "0x12" }), /reasonHash/);
+});
+
+test("I1: a fleet agent paying from its EVM address does not count as revenue", () => {
+  const a = agent("a", "0.0.2001", 20_000n, { evmAddress: "0x00000000000000000000000000000000000000aa" });
+  const b = agent("b", "0.0.2002", 20_000n, { evmAddress: "0x00000000000000000000000000000000000000bb" });
+  const events = [
+    ev(1, "a", "REVENUE_X402", "100", "0x00000000000000000000000000000000000000BB", "t1"), // fleet EVM address, mixed case
+    ev(1, "a", "REVENUE_X402", "7", "0.0.9999", "t2"),
+  ];
+  const { snapshot } = computeFleetSnapshot({ events, agents: [a, b], epoch: 1, builderWallets: [] });
+  assert.equal(snapshot.agents.find((s) => s.agentId === "a")!.grossRevenueMicroUsd, 7n);
+});
+
+test("spawned child price is never below PRICE_FLOOR", () => {
+  const parent = agent("p", "0.0.3001", PRICE_FLOOR, { evmAddress: "0x00000000000000000000000000000000000000cc" });
+  const loser = agent("l", "0.0.3002", 20_000n, { evmAddress: "0x00000000000000000000000000000000000000dd" });
+  const events = [
+    ev(1, "p", "REVENUE_X402", "1000000", "0.0.9998", "r1"),
+    ev(1, "l", "COST_INFERENCE", "900000000", "self", "c1"),
+  ];
+  const { snapshot } = computeFleetSnapshot({ events, agents: [parent, loser], epoch: 1, builderWallets: [] });
+  assert.ok(snapshot.spawn, "a spawn is expected when a profitable agent survives and another is pruned");
+  assert.ok(snapshot.spawn!.x402QuotePriceMicroUsd >= PRICE_FLOOR);
 });

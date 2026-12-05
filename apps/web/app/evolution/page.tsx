@@ -3,7 +3,7 @@ import { Section, SectionHeading, Eyebrow } from "@/components/ui/section";
 import { Reveal } from "@/components/motion/reveal";
 import { GenerationalHelixLazy } from "@/components/three/generational-helix-lazy";
 import { EvolutionControls } from "@/components/dashboard/evolution-controls";
-import { getFleetDTO } from "@/lib/server/store";
+import { getFleetDTO, hydrate } from "@/lib/server/store";
 import { cn } from "@/lib/cn";
 import { formatPercent, formatUsdcSigned, truncateMid } from "@/lib/format";
 import { MAX_FLEET_SIZE, SURVIVAL_FLOOR_MICRO_USD } from "@/lib/fleet-meta";
@@ -64,7 +64,8 @@ const TRANSITIONS = [
   },
 ] as const;
 
-export default function EvolutionPage() {
+export default async function EvolutionPage() {
+  await hydrate();
   const fleet = getFleetDTO();
 
   // Sim inputs — computed server-side from the same snapshot the floor shows.

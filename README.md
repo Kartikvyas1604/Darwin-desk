@@ -50,24 +50,42 @@ signature on every swap — signer, nonce, deadline — then enforces per-swap c
 daily limits and a volatility circuit breaker directly in the pool. A hallucinating model
 cannot talk its way past it; the transaction simply reverts.
 
-## Live surfaces
+## What is live on testnet today
 
-| Surface | What you'll find there |
+Everything below can be checked on a block explorer or against the public API. Nothing here is simulated.
+
+| Piece | Evidence |
 |---|---|
-| [Trading Floor](https://darwindesk.eth.limo/floor) | The fleet in real time — KPIs, the ENSv2 subtree, the ledger, onchain guardrail status and the epoch trigger |
-| [Fleet Directory](https://darwindesk.eth.limo/agents) | Every agent's identity, strategy, margin and dossier |
-| [Evolution Engine](https://darwindesk.eth.limo/evolution) | The lifecycle, the verdict rules and the live epoch console |
-| [Protocol](https://darwindesk.eth.limo/protocol) | The architecture, the hook's check order, invariants and threat model |
-| [Function Status](https://darwindesk.eth.limo/status) | Every backend function checked live against its real dependency |
+| Uniswap v4 `AgentGuardHook` (Sepolia) | [`0x3c97…40C0`](https://sepolia.etherscan.io/address/0x3c97Eb5260c84bcaE81C2fAbc661D32668cA40C0), one [allowed swap](https://sepolia.etherscan.io/tx/0xa79691930b95c69b5b67a7ad3bb3b03072efed8a89fa2ac3e5076e3d82d78448) and one [over-cap swap that reverted](https://sepolia.etherscan.io/tx/0xfcb8722133dc071b1948d198a8d347f6d666c50bf515b8eea04a87b3008d350a). Details in [apps/contracts/README.md](apps/contracts/README.md). |
+| x402 seller (Hedera testnet) | `https://3-24-235-116.sslip.io/api/x402/risk-quote/guard-01` answers HTTP 402 to an unpaid call. The risk score comes from a live SaucerSwap price-impact quote read through the mirror node. Fleet state: `/api/fleet`. Code: [apps/desk-server](apps/desk-server). |
+| HCS ledger | Topic `0.0.11744303`. Event #2 is one self-funded smoke test from our own buyer wallet (`0.0.11747379`). The engine excludes it, so counted revenue is still 0. |
+| ENS (Sepolia) | `darwindesk.eth` registered ([tx](https://sepolia.etherscan.io/tx/0xec48625108726516c5f952a88d90aed0d8c99d55a6a725f88a3ff7e9a0cf7356)). Subnames minted: [guard-01](https://sepolia.etherscan.io/tx/0x7641978cb80e4f1ae9cd270d49c4cf473c18901daeaf3fc668c2102b24feff7f), [maker-02](https://sepolia.etherscan.io/tx/0xba57f94265a94f9921812c85b3753c30077a1cc8e1f5e2ec5386cf546ae6028f), [scout-03](https://sepolia.etherscan.io/tx/0x0cab879eccdd4e790c40dbda6ca22a123dad574ecb1d5b59f182d444555a8cbf). Each has an `agent-context` text record. |
+| Agents | guard-01 `0.0.11747368`, maker-02 `0.0.11747370`, scout-03 `0.0.11747372` (Hedera testnet). |
+
+**Not done yet:** no outside party has paid for a signal (revenue is 0), no prune has been executed on the hook or on ENS, and the agents are rule-based (no LLM).
+
+## Web app pages
+
+The Next.js app in `apps/web` serves `/floor` (fleet, ledger, guardrail), `/agents`, `/evolution`, `/protocol` and `/status` (live function checks). Run it with `npm run dev`, or see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Limitations
+
+- **Trusted arbiter.** One desk controller key decides epochs and signs the prune. There is no trustless bridge from Hedera to Sepolia. The HCS log is public and the engine is deterministic, so anyone can replay it and check a verdict, but the execution is trusted.
+- **Hook owner.** A single owner key (`Ownable2Step`) can prune agents and set trusted routers. A multisig would be needed beyond testnet.
+- **Caps are not decimal-aware.** `maxSwapAmount` and `dailyLimit` are raw token units, not USD.
+- **Signed authorizations are not bound to the payer.** A copied `hookData` can be submitted by anyone through the trusted router. It can only execute the signed parameters, and the nonce is single-use.
+- **No human audit.** The hook was reviewed by AI agents only. See [AI_USE.md](AI_USE.md).
+- **Web epoch trigger.** `POST /api/evolution/run` in the web app runs in server memory and writes nothing onchain. The on-chain prune path lives in `apps/desk-server`.
+- Testnet only. Do not use with real funds.
 
 ## Under the hood
 
 - **Deterministic money** — all P&L runs in integer micro-USDC with no floating point.
   The same ordered events always produce a byte-identical snapshot and an identical
   sha256 state hash, on every machine and timezone.
-- **Real sourcing, zero fabrication** — events stream from the Hedera Mirror Node through
+- **Sourced, not simulated** — events stream from the Hedera Mirror Node through
   the engine; the fleet itself is operator configuration. When a source isn't connected,
-  the product serves zero books and says so — it never invents activity.
+  the product serves zero books and says so instead of inventing activity.
 - **Onchain truth** — guardrail status, authorization and policy are read live from the
   deployed `AgentGuardHook` v2 over public RPC; the chain is the source of truth.
 - **Honest settlement** — the quote endpoint speaks the real x402 protocol: HTTP 402 with

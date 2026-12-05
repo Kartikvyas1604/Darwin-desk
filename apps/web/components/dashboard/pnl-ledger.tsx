@@ -108,7 +108,7 @@ export function PnlLedger({
                     context="compact"
                     className={cn("w-24 text-right text-[12px]", isNeutral && "text-ink-muted")}
                   />
-                  <ExplorerLink network={e.txNetwork} txRef={truncateMid(e.txRef, 6, 3)} className="w-16 justify-end" />
+                  <ExplorerLink network={e.txNetwork} txRef={e.txRef} className="w-16 justify-end">{truncateMid(e.txRef, 6, 3)}</ExplorerLink>
                 </div>
               </li>
             );

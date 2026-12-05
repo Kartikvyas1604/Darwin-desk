@@ -17,6 +17,14 @@ const NAV = [
 export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // null = still checking. "Fleet live" only when the event feed is really connected to a topic.
+  const [feedLive, setFeedLive] = useState<boolean | null>(null);
+  useEffect(() => {
+    fetch("/api/fleet")
+      .then((r) => r.json())
+      .then((d: { source?: string }) => setFeedLive(d.source === "mirror"))
+      .catch(() => setFeedLive(false));
+  }, []);
 
   // Close the mobile menu when a navigation happens.
   // (Link onClick handlers below handle it; Escape handled in a separate effect.)
@@ -68,8 +76,11 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-3">
           <WalletButton />
           <span className="hidden items-center gap-2 rounded-full border border-edge bg-surface px-3 py-1 text-[11px] font-medium text-ink-muted lg:inline-flex">
-            <span className="pulse-dot size-1.5 rounded-full bg-phosphor text-phosphor" aria-hidden />
-            Fleet live
+            <span
+              className={`size-1.5 rounded-full ${feedLive ? "pulse-dot bg-phosphor text-phosphor" : "bg-ink-muted"}`}
+              aria-hidden
+            />
+            {feedLive === null ? "Checking feed" : feedLive ? "Fleet live" : "Feed not connected"}
           </span>
           <Link
             href="/floor"

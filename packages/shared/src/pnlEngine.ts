@@ -128,7 +128,7 @@ export function decideEvolution(
       parentAgentId: best.agentId,
       generation: best.generation + 1,
       strategyType: best.strategyType,
-      x402QuotePriceMicroUsd: (best.x402QuotePriceMicroUsd * 95n) / 100n,
+      x402QuotePriceMicroUsd: (() => { const p = (best.x402QuotePriceMicroUsd * 95n) / 100n; return p > PRICE_FLOOR ? p : PRICE_FLOOR; })(),
       maxSwapMicroUsd: best.maxSwapMicroUsd,
     };
   }
@@ -163,7 +163,7 @@ export interface FleetSnapshotInput {
 export function computeFleetSnapshot(input: FleetSnapshotInput) {
   const ctx: PnlContext = {
     builderWallets: input.builderWallets,
-    fleetAccounts: input.agents.map((a) => a.hederaAccountId),
+    fleetAccounts: input.agents.flatMap((a) => (a.evmAddress ? [a.hederaAccountId, a.evmAddress] : [a.hederaAccountId])),
   };
   const events = dedupeByTxRef(input.events);
   const agents = [...input.agents].sort(byId);

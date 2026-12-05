@@ -165,7 +165,7 @@ export function AgentDossier({ dossier }: { dossier: DossierDTO }) {
                       </p>
                       <p className="mt-0.5 truncate font-mono text-[11px] text-ink-muted">{e.note}</p>
                     </div>
-                    <ExplorerLink network={e.txNetwork} txRef={truncateMid(e.txRef, 8, 4)} />
+                    <ExplorerLink network={e.txNetwork} txRef={e.txRef}>{truncateMid(e.txRef, 8, 4)}</ExplorerLink>
                   </li>
                 ))}
               </ul>

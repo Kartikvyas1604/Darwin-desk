@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Section } from "@/components/ui/section";
 import { AgentDossier } from "@/components/agents/agent-dossier";
-import { getAgentDossierDTO } from "@/lib/server/store";
+import { getAgentDossierDTO, hydrate } from "@/lib/server/store";
 
 export function generateStaticParams() {
   // Known roster names; unknown names resolve at request time and 404.
@@ -17,6 +17,7 @@ export async function generateMetadata({
   params,
 }: PageProps<"/agents/[agentId]">): Promise<Metadata> {
   const { agentId } = await params;
+  await hydrate();
   const dossier = getAgentDossierDTO(agentId);
   if (!dossier) return { title: "Agent not found" };
   return {
@@ -32,6 +33,7 @@ export const instant = false;
 
 export default async function AgentPage({ params }: PageProps<"/agents/[agentId]">) {
   const { agentId } = await params;
+  await hydrate();
   const dossier = getAgentDossierDTO(agentId);
   if (!dossier) notFound();
 
