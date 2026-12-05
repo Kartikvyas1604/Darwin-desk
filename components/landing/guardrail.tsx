@@ -8,7 +8,7 @@ const PROOF = [
   {
     allowed: true,
     label: "Compliant rebalance",
-    detail: "Swap $38.20 ≤ cap $50.00 · tick delta 42 within 200-tick window",
+    detail: "SwapAuth signed ✓ · deadline 240s ≤ 300s · $38.20 ≤ cap $50.00",
     event: "AgentSwapAllowed(agent, poolId, amount)",
     txRef: "0x9f3a11c2d0e4b7f6a5d8c9e2b104fa3d17c8e601aa29",
     network: "UNICHAIN_SEPOLIA" as const,
@@ -16,7 +16,7 @@ const PROOF = [
   {
     allowed: false,
     label: "Rogue over-cap trade",
-    detail: "Swap $120.00 > cap $50.00 · dailySpent $47.10 + amount > dailyLimit",
+    detail: "Swap $120.00 > cap $50.00 · projected $167.10 > dailyLimit $200.00",
     event: "AgentCapExceeded(agent, requested, maxAllowed)",
     txRef: "0x22c7b4d9e1f80a35c6d2b94e7f01a8c3d5e96b47cc17",
     network: "UNICHAIN_SEPOLIA" as const,
@@ -32,14 +32,15 @@ export function Guardrail() {
             level={1}
             eyebrow="Onchain guardrails"
             title="The hook doesn't ask permission. It reverts."
-            lead="A hallucinating LLM cannot talk its way past AgentGuardHook. Per-swap notional caps, rolling daily limits and a 200-tick volatility circuit breaker are checked inside beforeSwap — the trade either fits the policy or the transaction dies."
+            lead="Every swap signs an EIP-712 SwapAuth the hook verifies onchain — signer, nonce, deadline ≤ 300s. beforeSwap enforces caps and the rolling daily limit; afterSwap trips a 200-tick volatility circuit breaker. A hallucinating LLM cannot talk its way past it."
           />
           <Reveal delay={0.15}>
-            <dl className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-edge bg-edge font-mono">
+            <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-edge bg-edge font-mono md:grid-cols-4">
               {[
                 ["maxSwapAmount", "$50.00"],
                 ["dailyLimit", "$200.00"],
                 ["maxTickΔ / 300s", "200 ticks"],
+                ["sig validity", "≤ 300s"],
               ].map(([k, v]) => (
                 <div key={k} className="bg-surface p-4">
                   <dt className="text-[10px] uppercase tracking-[0.12em] text-ink-muted">{k}</dt>

@@ -42,6 +42,7 @@ function nextLiveEvent(
   agents: AgentState[],
   seq: number,
   now: number,
+  epoch: number,
 ): HcsLedgerEvent | null {
   const active = agents.filter((a) => a.status === "ACTIVE");
   if (active.length === 0) return null;
@@ -74,7 +75,7 @@ function nextLiveEvent(
     v: 1,
     seq,
     ts: now,
-    epoch: DEMO_EPOCH,
+    epoch,
     agentId: agent.agentId,
     kind,
     amountMicroUsd: amount.toString(),
@@ -108,6 +109,8 @@ export interface GuardrailTx {
   network: "UNICHAIN_SEPOLIA";
   reason?: string;
   amount: string;
+  /** Which policy check produced the outcome (mirrors AgentGuardHook v2). */
+  check: "signature" | "cap" | "daily" | "authorized";
 }
 
 export function useFleet(): FleetStore {
@@ -126,11 +129,11 @@ export function useFleet(): FleetStore {
       if (nowSeconds - lastTick.current < 2) return;
       lastTick.current = nowSeconds;
       seqRef.current += 1;
-      const ev = nextLiveEvent(rng.current, agents, seqRef.current, nowSeconds);
+      const ev = nextLiveEvent(rng.current, agents, seqRef.current, nowSeconds, epoch);
       if (ev) setExtraEvents((prev) => [ev, ...prev].slice(0, 160));
     }, TICK_MS);
     return () => clearInterval(id);
-  }, [agents]);
+  }, [agents, epoch]);
 
   const events = useMemo(() => {
     const merged = [...extraEvents, ...initial];
@@ -140,7 +143,7 @@ export function useFleet(): FleetStore {
   const snapshot = useMemo(() => computeFleetSnapshot(events), [events]);
 
   const runEpoch = useCallback((): EpochResult => {
-    const computed = computeFleetSnapshot(generateLedger());
+    const computed = computeFleetSnapshot(generateLedger(), epoch);
     const failing = computed.agents.find((s) => shouldPrune(s) && agents.find((a) => a.agentId === s.agent.agentId)?.status === "ACTIVE");
     const best = computed.agents
       .filter((s) => agents.find((a) => a.agentId === s.agent.agentId)?.status === "ACTIVE")
@@ -239,22 +242,33 @@ export function useFleet(): FleetStore {
     return ev;
   }, [agents, epoch]);
 
-  const runGuardrailSwap = useCallback((agentId: string, overCap: boolean): GuardrailTx => {
-    const agent = agents.find((a) => a.agentId === agentId)!;
-    const capUsd = Number(agent.maxSwapMicroUsd) / 1_000_000;
-    const requested = overCap ? capUsd * 2.4 : capUsd * 0.76;
-    seqRef.current += 1;
-    const tx: GuardrailTx = {
-      allowed: !overCap,
-      txRef: `hook${Math.floor(rng.current() * 1e12).toString(16)}`,
-      network: "UNICHAIN_SEPOLIA",
-      amount: requested.toFixed(2),
-      reason: overCap
-        ? `AgentCapExceeded(${agent.evmAddress}, ${requested.toFixed(2)}e6, ${agent.maxSwapMicroUsd})`
-        : undefined,
-    };
-    return tx;
-  }, [agents]);
+  /**
+   * Simulates an AgentGuardHook v2 verdict. Every swap carries an EIP-712
+   * SwapAuth signature in hookData; the hook verifies signer/nonce/deadline
+   * (≤300s), exact-input only, then authorization, cap and rolling daily limit.
+   */
+  const runGuardrailSwap = useCallback(
+    (agentId: string, overCap: boolean, expired = false): GuardrailTx => {
+      const agent = agents.find((a) => a.agentId === agentId)!;
+      const capUsd = Number(agent.maxSwapMicroUsd) / 1_000_000;
+      const requested = overCap ? capUsd * 2.4 : capUsd * 0.76;
+      const tx: GuardrailTx = {
+        allowed: !overCap && !expired,
+        txRef: `hook${Math.floor(rng.current() * 1e12).toString(16)}`,
+        network: "UNICHAIN_SEPOLIA",
+        amount: requested.toFixed(2),
+        check: expired ? "signature" : "cap",
+      };
+      if (expired) {
+        // SwapAuth.deadline already in the past → revert before any policy check.
+        tx.reason = `SignatureExpired(${Math.floor(Date.now() / 1000) - 12})`;
+      } else if (overCap) {
+        tx.reason = `AgentCapExceeded(${agent.evmAddress}, ${Math.round(requested * 1e6)}, ${agent.maxSwapMicroUsd})`;
+      }
+      return tx;
+    },
+    [agents],
+  );
 
   return { snapshot, events, epoch, agents, runEpoch, settleX402Hire, runGuardrailSwap };
 }

@@ -4,6 +4,7 @@ import { Section } from "@/components/ui/section";
 import { AgentDossier } from "@/components/agents/agent-dossier";
 import {
   AGENT_BY_ID,
+  DEMO_EPOCH,
   computeAgentSnapshot,
   generateLedger,
 } from "@/lib/fleet";
@@ -30,12 +31,15 @@ export default async function AgentPage({ params }: PageProps<"/agents/[agentId]
   if (!agent) notFound();
 
   const ledger = generateLedger();
-  const snapshot = computeAgentSnapshot(agent, ledger);
+  // The engine computes per-epoch P&L; pruned agents are judged at the epoch
+  // they were pruned in (their books stop there).
+  const epoch = agent.prunedEpoch ?? DEMO_EPOCH;
+  const snapshot = computeAgentSnapshot(agent, ledger, epoch);
   const events = ledger.filter((e) => e.agentId === agentId);
 
   return (
     <Section className="pt-12 md:pt-16">
-      <AgentDossier agent={agent} snapshot={snapshot} events={events} />
+      <AgentDossier agent={agent} snapshot={snapshot} events={events} epoch={epoch} />
     </Section>
   );
 }

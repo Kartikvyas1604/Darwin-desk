@@ -229,12 +229,13 @@ const PER_AGENT_PROFILE: Record<
   "guard-01": { x402Min: 2, x402Var: 2, defiGain: [400_000, 1_300_000], infN: [3, 5], infCost: [10_000, 45_000] },
   // maker-02: mostly defi execution revenue.
   "maker-02": { x402Min: 0, x402Var: 2, defiGain: [200_000, 800_000], infN: [3, 5], infCost: [12_000, 48_000] },
-  // scout-03: spends on inference, rarely sells a quote — the agent the epoch kills.
-  "scout-03": { x402Min: 0, x402Var: 1, defiGain: [0, 0], infN: [5, 7], infCost: [20_000, 40_000] },
+  // scout-03: spends on inference, sells nothing — below the survival floor every epoch,
+  // which is what the per-epoch engine (Contracts/packages/shared/src/pnlEngine.ts) needs.
+  "scout-03": { x402Min: 0, x402Var: 0, defiGain: [0, 0], infN: [5, 7], infCost: [70_000, 110_000] },
   // guard-04: spawned at epoch 11, inherits guard-01's edge at a lower price.
   "guard-04": { x402Min: 1, x402Var: 2, defiGain: [150_000, 500_000], infN: [3, 4], infCost: [8_000, 30_000] },
-  // scout-04: already pruned, epoch 10 only.
-  "scout-04": { x402Min: 0, x402Var: 1, defiGain: [0, 0], infN: [4, 6], infCost: [18_000, 36_000] },
+  // scout-04: pruned at epoch 10 — its final epoch already sat below the floor.
+  "scout-04": { x402Min: 0, x402Var: 0, defiGain: [0, 0], infN: [4, 6], infCost: [70_000, 110_000] },
 };
 
 const DECISION_NOTES: Record<StrategyType, string[]> = {
@@ -264,7 +265,10 @@ export function generateLedger(): HcsLedgerEvent[] {
   for (const agent of FLEET) {
     const profile = PER_AGENT_PROFILE[agent.agentId]!;
     const firstEpoch = agent.spawnedEpoch;
-    for (let epoch = firstEpoch; epoch <= DEMO_EPOCH; epoch++) {
+    // Pruned agents stop writing ledger events at their prune epoch — the
+    // books stay where the engine closed them.
+    const lastEpoch = agent.prunedEpoch ?? DEMO_EPOCH;
+    for (let epoch = firstEpoch; epoch <= lastEpoch; epoch++) {
       const epochStart = DEMO_BASE_TS - (DEMO_EPOCH - epoch) * 3600;
       const nX402 = profile.x402Min + Math.floor(rand() * profile.x402Var);
       const hasDefi = profile.defiGain[1] > 0;
@@ -377,17 +381,41 @@ export function generateLedger(): HcsLedgerEvent[] {
   return events;
 }
 
-// ---------- Deterministic P&L engine (spec §5 formulas, bigint) ----------
+// ---------- Deterministic P&L engine (mirrors Contracts/packages/shared/src/pnlEngine.ts) ----------
 
-export function computeAgentSnapshot(agent: AgentState, events: HcsLedgerEvent[]): AgentSnapshot {
+/** Keeps the first event per txRef — UNIQUE(tx_ref), spec §5 / engine `dedupeByTxRef`. */
+export function dedupeByTxRef(events: HcsLedgerEvent[]): HcsLedgerEvent[] {
+  const seen = new Set<string>();
+  const out: HcsLedgerEvent[] = [];
+  for (const e of events) {
+    if (seen.has(e.txRef)) continue;
+    seen.add(e.txRef);
+    out.push(e);
+  }
+  return out;
+}
+
+/** All fleet agent accounts + builder wallets — excluded from x402 revenue (invariant I1). */
+const FLEET_ACCOUNTS = new Set(FLEET.flatMap((a) => [a.hederaAccountId.toLowerCase(), a.evmAddress.toLowerCase()]));
+
+export function computeAgentSnapshot(
+  agent: AgentState,
+  events: HcsLedgerEvent[],
+  epoch: number = DEMO_EPOCH,
+): AgentSnapshot {
   let gross = 0n;
   let cost = 0n;
   let decisions = 0;
   for (const e of events) {
     if (e.agentId !== agent.agentId) continue;
+    if (e.epoch !== epoch) continue; // the engine computes per-epoch P&L
     const amt = BigInt(e.amountMicroUsd);
     if (e.kind === "REVENUE_X402" || e.kind === "REVENUE_DEFI") {
-      if (e.kind === "REVENUE_X402" && BUILDER_WALLETS.has(e.counterparty)) continue; // I1
+      const cp = e.counterparty.toLowerCase();
+      // I1: no self-dealing — builder wallets, fleet accounts, and "self" never count.
+      if (e.kind === "REVENUE_X402") {
+        if (BUILDER_WALLETS.has(cp) || FLEET_ACCOUNTS.has(cp) || cp === "self") continue;
+      }
       gross += amt;
     } else if (e.kind === "COST_INFERENCE" || e.kind === "COST_GAS") {
       cost += -amt; // costs are stored negative
@@ -407,8 +435,12 @@ export function computeAgentSnapshot(agent: AgentState, events: HcsLedgerEvent[]
   };
 }
 
-export function computeFleetSnapshot(events: HcsLedgerEvent[]): FleetSnapshot {
-  const agents = FLEET.map((a) => computeAgentSnapshot(a, events));
+export function computeFleetSnapshot(
+  events: HcsLedgerEvent[],
+  epoch: number = DEMO_EPOCH,
+): FleetSnapshot {
+  const deduped = dedupeByTxRef(events); // UNIQUE(tx_ref) — first event per tx wins
+  const agents = FLEET.map((a) => computeAgentSnapshot(a, deduped, epoch));
   const totals = agents.reduce(
     (acc, s) => ({
       grossRevenueMicroUsd: acc.grossRevenueMicroUsd + s.grossRevenueMicroUsd,
@@ -417,25 +449,28 @@ export function computeFleetSnapshot(events: HcsLedgerEvent[]): FleetSnapshot {
     }),
     { grossRevenueMicroUsd: 0n, totalCostMicroUsd: 0n, netPnlMicroUsd: 0n },
   );
-  const external = events
+  const external = deduped
     .filter(
       (e) =>
+        e.epoch === epoch &&
         e.kind === "REVENUE_X402" &&
-        !BUILDER_WALLETS.has(e.counterparty) &&
+        !BUILDER_WALLETS.has(e.counterparty.toLowerCase()) &&
+        !FLEET_ACCOUNTS.has(e.counterparty.toLowerCase()) &&
         FLEET.some((a) => a.agentId === e.agentId && a.status !== "PRUNED"),
     )
     .reduce((acc, e) => acc + BigInt(e.amountMicroUsd), 0n);
 
   return {
-    epoch: DEMO_EPOCH,
+    epoch,
     agents,
     totals,
     externalRevenueMicroUsd: external,
-    stateHash: demoStateHash(events),
+    stateHash: demoStateHash(deduped),
   };
 }
 
-/** FNV-1a over the canonical event string — deterministic demo stand-in for sha256(canonicalJson). */
+/** FNV-1a over the canonical event string — deterministic demo stand-in for the engine's
+ *  `0x` + sha256Hex(canonicalJson) (real replay runs in Node with node:crypto). */
 export function demoStateHash(events: HcsLedgerEvent[]): string {
   let h = 0x811c9dc5;
   const canonical = events
@@ -448,7 +483,7 @@ export function demoStateHash(events: HcsLedgerEvent[]): string {
     h = Math.imul(h, 0x01000193) >>> 0;
   }
   const hex = h.toString(16).padStart(8, "0");
-  return `${hex.slice(0, 4)}…${hex.slice(-4)}`;
+  return `0x${hex.slice(0, 4)}…${hex.slice(-4)}`;
 }
 
 // ---------- ENS records (ENSIP-25/26/31, demo values) ----------
@@ -485,10 +520,11 @@ export function nextQuotePrice(marginBps: bigint, current: bigint): bigint {
   return current;
 }
 
-export function shouldPrune(s: AgentSnapshot): boolean {
+export function shouldPrune(s: AgentSnapshot, billingCycles: number = DEMO_EPOCH): boolean {
   if (s.agent.status === "PRUNED") return false;
   if (s.netPnlMicroUsd < s.agent.survivalFloorMicroUsd) return true;
-  return s.totalCostMicroUsd > 0n && s.grossRevenueMicroUsd === 0n;
+  // Zero-revenue rule, as in Contracts/packages/shared/src/pnlEngine.ts
+  return s.totalCostMicroUsd > 0n && s.grossRevenueMicroUsd === 0n && billingCycles >= 3;
 }
 
 export const MAX_FLEET_SIZE = 5;

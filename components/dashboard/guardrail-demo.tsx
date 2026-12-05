@@ -9,28 +9,30 @@ import { truncateMid } from "@/lib/format";
 import type { AgentState } from "@/lib/fleet";
 import type { GuardrailTx } from "@/hooks/use-fleet";
 
+type Scenario = "allowed" | "overCap" | "expired";
+
 /**
- * Guardrail demo — spec §7.3 panel 4. Fires a compliant and an over-cap swap
- * through the (simulated) AgentGuardHook and shows the onchain verdict pair.
+ * Guardrail demo — mirrors AgentGuardHook v2 (Contracts/contracts): every
+ * swap carries an EIP-712 SwapAuth signature; the hook checks signature
+ * validity, exact-input, authorization, cap and the rolling daily limit.
  */
 export function GuardrailDemo({
   agents,
   onRun,
 }: {
   agents: AgentState[];
-  onRun: (agentId: string, overCap: boolean) => GuardrailTx;
+  onRun: (agentId: string, overCap: boolean, expired?: boolean) => GuardrailTx;
 }) {
   const [results, setResults] = useState<GuardrailTx[]>([]);
-  const [busy, setBusy] = useState<"allowed" | "blocked" | null>(null);
+  const [busy, setBusy] = useState<Scenario | null>(null);
   const active = agents.filter((a) => a.status === "ACTIVE");
   const [agentId, setAgentId] = useState(active[0]?.agentId ?? "guard-01");
 
-  const run = async (overCap: boolean) => {
-    const mode = overCap ? "blocked" : "allowed";
-    setBusy(mode);
-    // Small beat so the loading state is perceivable, then the verdict lands.
+  const run = async (scenario: Scenario) => {
+    setBusy(scenario);
+    // Small beat so the signing + verification beat is perceivable.
     await new Promise((r) => setTimeout(r, 900));
-    const tx = onRun(agentId, overCap);
+    const tx = onRun(agentId, scenario === "overCap", scenario === "expired");
     setResults((prev) => [tx, ...prev].slice(0, 4));
     setBusy(null);
   };
@@ -38,8 +40,9 @@ export function GuardrailDemo({
   return (
     <div className="flex flex-col gap-4 p-4 md:p-5">
       <p className="text-[12px] leading-relaxed text-ink-muted">
-        Fire two swaps through <span className="font-mono text-ink">beforeSwap</span> — one
-        compliant, one over-cap — and watch the hook enforce the policy.
+        Every swap signs an EIP-712 <span className="font-mono text-ink">SwapAuth</span>{" "}
+        (agent · router · pool · amount · nonce · deadline ≤ 300s). The hook verifies it
+        onchain — then enforces cap, daily limit and authorization.
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -60,18 +63,29 @@ export function GuardrailDemo({
         </select>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <CtaButton variant="ghost" onClick={() => run(false)} disabled={busy !== null} aria-busy={busy === "allowed"}>
-          {busy === "allowed" ? "Signing…" : "Run compliant swap"}
+      <div className="grid gap-2.5 sm:grid-cols-3">
+        <CtaButton variant="ghost" size="sm" onClick={() => run("allowed")} disabled={busy !== null} aria-busy={busy === "allowed"}>
+          {busy === "allowed" ? "Signing…" : "Compliant swap"}
         </CtaButton>
         <CtaButton
           variant="outline"
+          size="sm"
           className="border-pruned/40 text-pruned hover:border-pruned hover:text-pruned"
-          onClick={() => run(true)}
+          onClick={() => run("overCap")}
           disabled={busy !== null}
-          aria-busy={busy === "blocked"}
+          aria-busy={busy === "overCap"}
         >
-          {busy === "blocked" ? "Signing…" : "Run over-cap swap"}
+          {busy === "overCap" ? "Signing…" : "Over-cap swap"}
+        </CtaButton>
+        <CtaButton
+          variant="outline"
+          size="sm"
+          className="border-amber/40 text-amber hover:border-amber hover:text-amber"
+          onClick={() => run("expired")}
+          disabled={busy !== null}
+          aria-busy={busy === "expired"}
+        >
+          {busy === "expired" ? "Signing…" : "Expired signature"}
         </CtaButton>
       </div>
 
@@ -81,7 +95,7 @@ export function GuardrailDemo({
             No hook verdicts yet
           </p>
           <p className="mt-1.5 text-[12px] text-ink-muted">
-            Run a pair to see the allowed tx and the revert, side by side.
+            Run the trio to see allowed, cap-reverted and signature-reverted outcomes.
           </p>
         </div>
       ) : (
@@ -101,7 +115,11 @@ export function GuardrailDemo({
                   <X className="size-3.5 text-pruned" strokeWidth={2.5} aria-hidden />
                 )}
                 <span className="font-mono text-[11px] text-ink">
-                  {tx.allowed ? `swap $${tx.amount} allowed` : "reverted"}
+                  {tx.allowed
+                    ? `swap $${tx.amount} allowed · AgentSwapAllowed`
+                    : tx.check === "signature"
+                      ? "reverted · SignatureExpired"
+                      : "reverted · AgentCapExceeded"}
                 </span>
               </span>
               <span className="flex items-center gap-3">
@@ -113,7 +131,7 @@ export function GuardrailDemo({
                   )}
                   title={tx.reason}
                 >
-                  {tx.allowed ? `hook tx ${truncateMid(tx.txRef, 6, 4)}` : truncateMid(tx.reason ?? "", 18, 6)}
+                  {tx.allowed ? truncateMid(tx.txRef, 6, 4) : truncateMid(tx.reason ?? "", 16, 4)}
                 </span>
               </span>
             </li>

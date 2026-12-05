@@ -55,12 +55,25 @@ const FLOW = [
   },
 ] as const;
 
-const ERRORS = [
-  { name: "UntrustedRouter(router)", when: "sender not in trustedRouters — invariant I6" },
-  { name: "AgentNotAuthorized(agent)", when: "pruned or never-registered agent attempts a swap — I3" },
-  { name: "AgentCapExceeded(agent, requested, max)", when: "single swap notional > per-swap cap — I2" },
-  { name: "DailyLimitExceeded(agent, projected, limit)", when: "rolling 24h spend would exceed daily limit — I2" },
-  { name: "VolatilityCircuitBreakerActive(delta, max)", when: "tick moved >200 within 300s — breaker trips" },
+const ERRORS: { name: string; when: string; group: string }[] = [
+  { name: "UntrustedRouter(router)", when: "sender not in trustedRouters — invariant I6", group: "Access" },
+  { name: "InvalidSignature()", when: "SwapAuth EIP-712 signature fails to recover the agent", group: "Auth" },
+  { name: "SignatureExpired(deadline)", when: "block.timestamp is past the signed deadline", group: "Auth" },
+  { name: "DeadlineTooFar()", when: "deadline is more than 300s ahead — caps leaked-auth lifetime", group: "Auth" },
+  { name: "NonceUsed(agent, nonce)", when: "signature replay attempt — nonces are burned once", group: "Auth" },
+  { name: "AgentNotAuthorized(agent)", when: "never-registered agent attempts a swap", group: "Access" },
+  { name: "AgentAlreadyPruned(agent)", when: "owner tries to re-authorize a pruned agent — I3 is absolute", group: "Access" },
+  { name: "AgentCapExceeded(agent, requested, max)", when: "single swap notional > per-swap cap — I2", group: "Caps" },
+  { name: "DailyLimitExceeded(agent, projected, limit)", when: "rolling 24h spend would exceed the daily limit — I2", group: "Caps" },
+  { name: "ExactOutputNotSupported()", when: "exact-output swaps rejected — cap must apply to the input token", group: "Caps" },
+  { name: "VolatilityCircuitBreakerActive(delta, max)", when: "afterSwap: tick moved beyond the anchor window", group: "Breaker" },
+  { name: "InvalidBreakerParams()", when: "breaker bounds violated: 1 ≤ ticks ≤ 10,000 · window ≤ 1 day", group: "Breaker" },
+  { name: "RenounceDisabled()", when: "renouncing ownership would make pruning impossible forever", group: "Admin" },
+];
+
+const ENFORCEMENT_FLOW = [
+  { phase: "beforeSwap", steps: ["trusted router?", "exact-input only", "EIP-712 SwapAuth + nonce", "authorized ∧ not pruned", "per-swap cap", "rolling daily limit", "open breaker window"] },
+  { phase: "afterSwap", steps: ["breaker vs. anchor (guardianOverride exempt)", "refund unfilled input to daily quota"] },
 ] as const;
 
 const INVARIANTS = [
@@ -139,17 +152,17 @@ export default function ProtocolPage() {
         <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr]">
           <div>
             <SectionHeading
-              eyebrow="Uniswap v4 · AgentGuardHook"
+              eyebrow="Uniswap v4 · AgentGuardHook v2"
               title="Risk policy compiled into a pool address."
-              lead="Hook permissions live in the low bits of the hook's address: BEFORE_SWAP (1<<7) | AFTER_SWAP (1<<6) = 0x00C0. The address is mined with CREATE2 so the permissions are fixed at deployment — the policy can't be upgraded away."
+              lead="Hook permissions live in the low bits of the hook's address: BEFORE_SWAP (1<<7) | AFTER_SWAP (1<<6) = 0x00C0, mined with CREATE2 so they're fixed at deployment. v2 authenticates every swap with an EIP-712 SwapAuth signature — v1 trusted plain hookData, which its audit found spoofable, so v1 is retired."
             />
             <Reveal delay={0.1}>
               <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-edge bg-edge font-mono">
                 {[
-                  ["PoolManager (Ethereum)", "0x0000…dE08A90"],
+                  ["AgentGuardHook v2 (Sepolia)", "0x3c97…40C0"],
+                  ["PoolManager (Sepolia)", "0xE03A…3543"],
                   ["Hook flags", "0x00C0"],
                   ["CREATE2 deployer", "0x4e59…B4956C"],
-                  ["beforeSwap overhead", "≤95k gas cold"],
                 ].map(([k, v]) => (
                   <div key={k} className="bg-surface p-4">
                     <dt className="text-[10px] uppercase tracking-[0.12em] text-ink-muted">{k}</dt>
@@ -157,6 +170,44 @@ export default function ProtocolPage() {
                   </div>
                 ))}
               </dl>
+              <p className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[10px] text-ink-muted">
+                <NetworkBadge network="SEPOLIA" />
+                <a
+                  href="https://sepolia.etherscan.io/address/0x3c97Eb5260c84bcaE81C2fAbc661D32668cA40C0"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline decoration-edge-strong underline-offset-4 transition-colors duration-100 hover:text-phosphor"
+                >
+                  verify v2 on Etherscan ↗
+                </a>
+                <span>·</span>
+                <span title="v1 0xaf00B3f764BadAF3DB85F3A7CEc553fB5C29C0c0 — unauthenticated hookData, do not use">
+                  v1 superseded
+                </span>
+              </p>
+            </Reveal>
+
+            <Reveal delay={0.15}>
+              <div className="mt-8 space-y-3">
+                {ENFORCEMENT_FLOW.map((phase) => (
+                  <div key={phase.phase} className="rounded-lg border border-edge bg-surface p-4">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-phosphor">
+                      {phase.phase}
+                    </p>
+                    <ol className="mt-2.5 flex flex-wrap gap-1.5">
+                      {phase.steps.map((step, i) => (
+                        <li
+                          key={step}
+                          className="flex items-center gap-1.5 rounded-full border border-edge px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.08em] text-ink-muted"
+                        >
+                          <span className="text-phosphor/70">{i + 1}</span>
+                          {step}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ))}
+              </div>
             </Reveal>
           </div>
 
@@ -164,13 +215,18 @@ export default function ProtocolPage() {
             <div className="rounded-lg border border-edge bg-surface">
               <div className="border-b border-edge px-4 py-2.5">
                 <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
-                  Custom errors · every revert is a verdict
+                  Custom errors · every revert is a verdict · 13 total
                 </p>
               </div>
-              <ul className="divide-y divide-edge">
+              <ul className="max-h-[640px] divide-y divide-edge overflow-y-auto">
                 {ERRORS.map((e) => (
                   <li key={e.name} className="px-4 py-3">
-                    <code className="font-mono text-[12px] text-pruned">{e.name}</code>
+                    <div className="flex items-center justify-between gap-3">
+                      <code className="font-mono text-[12px] text-pruned">{e.name}</code>
+                      <span className="shrink-0 rounded-full border border-edge px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-ink-muted">
+                        {e.group}
+                      </span>
+                    </div>
                     <p className="mt-1 text-[12px] leading-relaxed text-ink-muted">{e.when}</p>
                   </li>
                 ))}

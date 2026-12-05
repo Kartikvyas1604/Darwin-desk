@@ -33,7 +33,7 @@ export function KpiBar({
     <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
       <div className="rounded-lg border border-edge bg-surface p-5">
         <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
-          Fleet net P&L · thru ep {epoch}
+          Fleet net P&L · ep {epoch}
         </dt>
         <dd
           className={`mt-2.5 text-[22px] font-semibold leading-none ${
@@ -42,7 +42,7 @@ export function KpiBar({
         >
           <FlashValue value={netPnl} render={(v) => usd4(v)} />
         </dd>
-        <p className="mt-2.5 text-[11px] text-ink-muted">Revenue − inference − gas</p>
+        <p className="mt-2.5 text-[11px] text-ink-muted">Revenue − inference − gas, epoch {epoch}</p>
       </div>
 
       <div className="rounded-lg border border-edge bg-surface p-5">

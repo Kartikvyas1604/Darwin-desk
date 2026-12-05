@@ -22,6 +22,16 @@ Log of implementation decisions (spec rule §1.2 — record, don't stall).
 - **2026-12-04 — Verdict math kept honest.** scout-03's generated net P&L sits below the
   −$0.50 survival floor so the prune condition (`netPnl < floor`) is literally true in demo;
   the epoch simulator computes its verdict from the stream rather than quoting hardcoded copy.
+- **2026-12-05 — Frontend aligned with the real contracts.** Read `Contracts/` end-to-end and
+  updated the UI: guardrail demo now exercises the v2 EIP-712 SwapAuth flow (added an
+  "expired signature" scenario mirroring `SignatureExpired`); protocol page lists all 13
+  custom errors with groups, the real enforcement flow (breaker in afterSwap, refunds,
+  nonce/`cancelNonce`, exact-input only, Ownable2Step + `RenounceDisabled`) and the deployed
+  v2 address with the superseded-v1 note; P&L switched to per-epoch semantics with
+  `dedupeByTxRef` and full I1 (fleet accounts + `self` excluded) to mirror
+  `Contracts/packages/shared/src/pnlEngine.ts`; scout profiles adjusted so the per-epoch
+  prune verdict fires via the zero-revenue rule, honestly labeled; pruned agents' books stop
+  at their prune epoch.
 - **2026-12-04 — Hero 3D model parked, not deleted.** After two rounds of user feedback the
   FleetConstellation was removed from the homepage (`components/three/fleet-constellation*.tsx`
   remain in the tree, unreferenced, so the scene can be re-enabled by re-adding one import).

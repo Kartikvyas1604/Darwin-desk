@@ -50,6 +50,22 @@ Every P&L figure is computed in **integer micro-USDC** (`1_000_000n = $1.00`) wi
 `tabular-nums` everywhere, `$0.0000` (4 dp) on the KPI bar, `<$0.01` tiny markers, K/M
 abbreviations in compact contexts, and never `-0.00` or scientific notation.
 
+### Aligned with the real contracts (`Contracts/`)
+
+The UI mirrors the deployed implementation, which goes beyond `agent/AGENTs.md`:
+
+- **AgentGuardHook v2** (`0x3c97Eb…40C0`, Sepolia) authenticates every swap with an
+  **EIP-712 `SwapAuth` signature** (agent · router · pool · direction · amount · price limit ·
+  nonce · deadline ≤ 300s) — v1's plain hookData was spoofable and is superseded. 13 custom
+  errors incl. `SignatureExpired`, `NonceUsed`, `ExactOutputNotSupported`, `AgentAlreadyPruned`,
+  `RenounceDisabled`. The volatility breaker trips in **afterSwap** against the window anchor
+  opened in beforeSwap; unfilled input is refunded to the daily quota; `guardianOverride`
+  escapes the breaker; `renounceOwnership` is disabled and ownership is two-step.
+- **P&L engine semantics** (`Contracts/packages/shared/src/pnlEngine.ts`): per-epoch P&L,
+  dedupe by `txRef`, I1 excludes builder wallets **and** fleet accounts and `self`, margin
+  −10,000 bps when gross is zero, canonical JSON (sorted keys) → sha256 state hash.
+  `lib/fleet.ts` implements the same semantics for the demo stream.
+
 ### Determinism
 
 `generateLedger()` is seeded (`mulberry32`, fixed seed) so the same event stream produces the
@@ -59,8 +75,8 @@ same fleet snapshot and state hash on server and client — verified:
 demoStateHash(generateLedger()) === demoStateHash(generateLedger())  // ✓ byte-identical
 ```
 
-Given the live backend, `computeFleetSnapshot()` consumes ordered HCS events only; the
-`replay:hcs` CLI cross-checks the same hash against the mirror node.
+The displayed hash is a deterministic demo stand-in; the production engine returns
+`0x + sha256Hex(canonicalJson(snapshot))` (see `Contracts/packages/shared`).
 
 ### Honest claims policy
 
@@ -76,8 +92,10 @@ nowhere in this UI or README. Every transaction is badged with its network (`Hed
 - **Prune:** `netPnl < survivalFloor (−$0.50)` ∨ zero revenue after ≥3 billing cycles.
 - **Spawn:** if any agent pruned ∧ `netPnl(best) > 0` ∧ fleet < 5 → child with `price × 0.95`,
   cap inherited, generation +1.
-- **Guardrail (onchain):** `AgentGuardHook.beforeSwap` reverts on untrusted routers, pruned
-  agents, per-swap caps ($50), rolling daily limits ($200), and >200-tick volatility within 300s.
+- **Guardrail (onchain):** `AgentGuardHook.beforeSwap` reverts on untrusted routers, invalid or
+  expired EIP-712 `SwapAuth` signatures, reused nonces, pruned agents, per-swap caps ($50),
+  rolling daily limits ($200) and exact-output swaps; `afterSwap` trips the 200-tick
+  volatility circuit breaker (300s window) and refunds unfilled input to the quota.
 
 Full spec: `agent/AGENTs.md` (kept private, gitignored).
 

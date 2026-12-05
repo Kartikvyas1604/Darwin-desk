@@ -27,12 +27,15 @@ export function AgentDossier({
   agent,
   snapshot,
   events,
+  epoch,
 }: {
   agent: AgentState;
   snapshot: AgentSnapshot;
   events: HcsLedgerEvent[];
+  epoch: number;
 }) {
   const pruned = agent.status === "PRUNED";
+  const belowFloor = snapshot.netPnlMicroUsd < agent.survivalFloorMicroUsd;
   const records = ensRecordsFor(agent);
   const currentState =
     pruned ? "PRUNED" : snapshot.netPnlMicroUsd < agent.survivalFloorMicroUsd ? "PAUSED" : "ACTIVE";
@@ -59,6 +62,7 @@ export function AgentDossier({
               <StatusBadge status={agent.status} pulse />
               <Badge>gen {agent.generation}</Badge>
               {agent.prunedEpoch && <Badge tone="pruned">epoch {agent.prunedEpoch}</Badge>}
+              {!pruned && belowFloor && <Badge tone="amber">below survival floor</Badge>}
             </div>
             <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-ink-muted">{strategy.blurb}</p>
             <div className="mt-4 flex flex-wrap items-center gap-4 font-mono text-[11px] text-ink-muted">
@@ -68,7 +72,9 @@ export function AgentDossier({
             </div>
           </div>
           <div className="text-right">
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">Net P&L · epoch</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
+              Net P&L · epoch {epoch}
+            </p>
             <PnlValue micros={snapshot.netPnlMicroUsd} className="mt-1.5 block text-3xl font-semibold" />
             <p className="mt-1 font-mono text-[11px] text-ink-muted">
               margin <span className={snapshot.marginBps >= 0n ? "text-phosphor" : "text-pruned"}>{formatPercent(snapshot.marginBps)}</span>
@@ -194,10 +200,10 @@ export function AgentDossier({
                     quote. No API key, no subscription — the receipt lands in HCS as{" "}
                     <span className="font-mono text-ink">REVENUE_X402</span>.
                   </p>
-                  <CtaLink href="/floor" variant="ghost" size="sm" className="self-start">
-                    Try it on the floor
-                    <ExternalLink className="size-3.5" aria-hidden />
-                  </CtaLink>
+    <CtaLink href="/floor" variant="ghost" size="sm" className="self-start">
+      Try it on the floor
+      <ExternalLink className="size-3.5" aria-hidden />
+    </CtaLink>
                 </>
               )}
             </div>

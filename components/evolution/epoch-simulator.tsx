@@ -9,6 +9,7 @@ import { formatPercent, formatUsdcSigned } from "@/lib/format";
 import {
   computeFleetSnapshot,
   generateLedger,
+  shouldPrune,
   SURVIVAL_FLOOR,
 } from "@/lib/fleet";
 
@@ -177,10 +178,13 @@ const PHASE_LOG = [
   {
     phase: "pruning",
     text: () => {
-      const s = computeFleetSnapshot(generateLedger()).agents.find((a) => a.netPnlMicroUsd < a.agent.survivalFloorMicroUsd && a.agent.status === "ACTIVE");
-      return s
-        ? `${s.agent.agentId} netPnl ${formatUsdcSigned(s.netPnlMicroUsd)} < floor ${formatUsdcSigned(s.agent.survivalFloorMicroUsd)} → EVOLUTION_PRUNE`
-        : "no agent below floor → fleet survives";
+      const s = computeFleetSnapshot(generateLedger()).agents.find((a) => shouldPrune(a) && a.agent.status === "ACTIVE");
+      if (!s) return "no agent fails the verdict → fleet survives";
+      const zeroRevenue =
+        s.grossRevenueMicroUsd === 0n && s.totalCostMicroUsd > 0n;
+      return zeroRevenue
+        ? `${s.agent.agentId} netPnl ${formatUsdcSigned(s.netPnlMicroUsd)} · zero revenue × 3 cycles → EVOLUTION_PRUNE`
+        : `${s.agent.agentId} netPnl ${formatUsdcSigned(s.netPnlMicroUsd)} < floor ${formatUsdcSigned(s.agent.survivalFloorMicroUsd)} → EVOLUTION_PRUNE`;
     },
     tone: "text-pruned",
   },
