@@ -50,9 +50,9 @@ const byId = (a: CoreAgent, b: CoreAgent): number =>
   a.agentId < b.agentId ? -1 : a.agentId > b.agentId ? 1 : 0;
 
 /** Keeps the first event per txRef — UNIQUE(tx_ref) per the spec. */
-export function dedupeByTxRef(events: readonly HcsLedgerEvent[]): HcsLedgerEvent[] {
+export function dedupeByTxRef<T extends HcsLedgerEvent>(events: readonly T[]): T[] {
   const seen = new Set<string>();
-  const out: HcsLedgerEvent[] = [];
+  const out: T[] = [];
   for (const e of events) {
     if (seen.has(e.txRef)) continue;
     seen.add(e.txRef);
