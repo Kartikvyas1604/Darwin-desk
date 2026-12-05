@@ -52,8 +52,10 @@ export function useWallet(): WalletState {
   useEffect(() => {
     const eth = typeof window !== "undefined" ? window.ethereum : undefined;
     if (!eth) {
-      setAvailable(false); // provider detection completed — none injected
-      return;
+      // No injected provider — resolve detection asynchronously so the effect
+      // body stays free of synchronous setState.
+      const id = setTimeout(() => setAvailable(false), 0);
+      return () => clearTimeout(id);
     }
 
     // Silent reconnect for previously authorized accounts.
