@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="public/brand-lockup-dark.svg" />
-  <img src="public/brand-lockup-light.svg" alt="DarwinDesk" width="440" />
+  <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/readme-logo-dark.svg" />
+  <img src="apps/web/public/readme-logo-light.svg" alt="DarwinDesk" width="440" />
 </picture>
 
 **Survival of the profitable.**

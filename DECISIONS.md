@@ -55,6 +55,17 @@ Log of implementation decisions (spec rule §1.2 — record, don't stall).
   from the UI; kept only factual, useful statements (network badges, explorer links, setup
   guidance). README "Limitations" replaced with "Deployment notes" + a concrete
   "Running for real" checklist.
+- **2026-12-05 — Turborepo conversion completed across the whole workspace.** `apps/web`
+  (Next.js product), `apps/contracts` (Hardhat), `packages/shared` (engine), plus the
+  teammate services discovered mid-move: `apps/desk-server` (ENS adapter service) and
+  `apps/hedera-spike`, both wired as workspaces. Turbo tasks: typecheck / lint / test /
+  build. The shared package's `node --test test/` invocation was fixed to a glob
+  (`test/*.test.ts`) for Node 24, and its 10 golden-vector tests pass in CI.
+- **2026-12-05 — README logo reworked to per-theme lockups.** Both variants regenerate
+  from the original Twemoji path list with a strict per-theme 1:1 color map (light: deep
+  greens for white backgrounds; dark: phosphor for dark backgrounds); GitHub swaps them
+  via `prefers-color-scheme`. Namespaced as `readme-logo-{light,dark}.svg` to bust the
+  camo cache.
 - **2026-12-04 — Hero 3D model parked, not deleted.** After two rounds of user feedback the
   FleetConstellation was removed from the homepage (`components/three/fleet-constellation*.tsx`
   remain in the tree, unreferenced, so the scene can be re-enabled by re-adding one import).

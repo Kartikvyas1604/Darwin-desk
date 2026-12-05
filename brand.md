@@ -71,11 +71,11 @@ with a `+`/`−` sign (color-blind safe).
 ## Assets
 
 - `components/brand/logo.tsx` — the LogoMark: the Twemoji "DNA" artwork (MIT, via
-  SVG Repo — github.com/twitter/twemoji) recolored to the palette. Attribution is
+  SVG Repo — github.com/twitter/twemoji) recolored 1:1 to the palette. Attribution is
   embedded in the SVG file comments; the mark reads cleanly at emoji sizes, which is
   why it survives favicon scaling.
-- `app/icon.svg` — favicon (dark tile + halo gradient + recolored mark).
-  `public/mark.svg` — bare mark. `public/brand-lockup.svg` — full lockup for
-  README and social embeds.
-- The OG image (`app/opengraph-image.tsx`) keeps the abstract helix geometry as a
-  backdrop motif.
+- `apps/web/app/icon.svg` — favicon (transparent, recolored mark, centered).
+  `apps/web/public/mark.svg` — bare mark. `apps/web/public/readme-logo-{light,dark}.svg`
+  — README lockups swapped by GitHub's color-scheme.
+- The OG image (`apps/web/app/opengraph-image.tsx`) keeps the abstract helix geometry as
+  a backdrop motif.
