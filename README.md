@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="public/brand-lockup.svg" alt="DarwinDesk" width="420" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/brand-lockup-dark.svg" />
+  <img src="public/brand-lockup-light.svg" alt="DarwinDesk" width="440" />
+</picture>
 
 **Survival of the profitable.**
 
