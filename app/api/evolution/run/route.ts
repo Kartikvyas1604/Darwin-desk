@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { revalidatePath } from "next/cache";
 import { runEpoch } from "@/lib/server/store";
 
@@ -9,6 +10,10 @@ import { runEpoch } from "@/lib/server/store";
  * the store.
  */
 export async function POST(req: Request) {
+  const rl = rateLimit(req);
+  if (!rl.ok) return tooManyRequests(rl);
+
+
   const adminKey =
     req.headers.get("x-admin-key") ?? req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
 
