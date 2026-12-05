@@ -11,6 +11,10 @@ import { cn } from "@/lib/cn";
 export function WalletButton() {
   const wallet = useWallet();
 
+  if (wallet.available === null) {
+    return <span className="hidden w-28 sm:inline-block" aria-hidden />;
+  }
+
   if (!wallet.available) {
     return (
       <span className="hidden items-center gap-2 rounded-md border border-edge bg-surface px-3 py-2 text-[12px] text-ink-muted sm:inline-flex">

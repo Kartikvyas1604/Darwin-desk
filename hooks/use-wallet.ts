@@ -24,7 +24,8 @@ declare global {
 }
 
 export interface WalletState {
-  available: boolean;
+  /** null = still detecting an injected provider. */
+  available: boolean | null;
   address: string | null;
   chainId: number | null;
   connecting: boolean;
@@ -42,7 +43,7 @@ function shortError(err: unknown): string {
 }
 
 export function useWallet(): WalletState {
-  const [available, setAvailable] = useState(false);
+  const [available, setAvailable] = useState<boolean | null>(null);
   const [address, setAddress] = useState<string | null>(null);
   const [chainId, setChainId] = useState<number | null>(null);
   const [connecting, setConnecting] = useState(false);
@@ -50,17 +51,20 @@ export function useWallet(): WalletState {
 
   useEffect(() => {
     const eth = typeof window !== "undefined" ? window.ethereum : undefined;
-    setAvailable(Boolean(eth));
-    if (!eth) return;
+    if (!eth) {
+      setAvailable(false); // provider detection completed — none injected
+      return;
+    }
 
     // Silent reconnect for previously authorized accounts.
     eth
       .request({ method: "eth_accounts" })
       .then((accounts) => {
         const list = accounts as string[];
+        setAvailable(true);
         if (list.length > 0) setAddress(list[0]!);
       })
-      .catch(() => undefined);
+      .catch(() => setAvailable(true));
     eth
       .request({ method: "eth_chainId" })
       .then((id) => setChainId(parseInt(String(id), 16)))
