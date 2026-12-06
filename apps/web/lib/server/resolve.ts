@@ -298,6 +298,7 @@ export async function runEvolution(
       method: "POST",
       body: deskBody ?? { live },
       adminKey,
+      timeoutMs: 280_000, // a live epoch waits on several Sepolia receipts and Hedera txs; the default 12s would abort the proxy while the desk keeps executing
     });
     return { status: res.status, body: res.data ?? { ok: false, error: res.error } };
   }

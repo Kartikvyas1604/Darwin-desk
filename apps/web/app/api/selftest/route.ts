@@ -78,7 +78,7 @@ export async function GET(req: Request) {
   );
 
   // 3. x402 quote — real 402 with payment requirements (proxy-aware).
-  const quote = await resolveQuote("guard-01");
+  const quote = await resolveQuote(fleet.agents.find((s) => s.agent.status === "ACTIVE")?.agent.agentId ?? "guard-01");
   const quoteBody = (quote?.body ?? {}) as {
     accepts?: Array<{ maxAmountRequired?: string; payTo?: string; asset?: string }>;
     error?: string;

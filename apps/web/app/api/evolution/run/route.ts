@@ -4,6 +4,8 @@ import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
 import { runEvolution } from "@/lib/server/resolve";
 import { runEpoch } from "@/lib/server/store";
 
+export const maxDuration = 300; // live epochs take 1-2 minutes of chain confirmations
+
 /**
  * Evolution epoch trigger — proxied to the live desk-server (its
  * EvolutionController executes the real onchain prune/spawn) when
