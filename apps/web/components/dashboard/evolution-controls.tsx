@@ -44,7 +44,7 @@ export function EvolutionControls({ onSettled }: { onSettled?: () => void }) {
   };
 
   return (
-    <div className="flex flex-col gap-3.5 p-4 md:flex-row md:items-center md:gap-4 md:p-5">
+    <div className="flex flex-col gap-3.5 p-4 md:flex-row md:flex-wrap md:items-center md:gap-4 md:p-5">
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-medium text-ink">Run the epoch verdict</p>
         <p className="mt-0.5 text-[12px] text-ink-muted">
