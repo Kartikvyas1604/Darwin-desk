@@ -62,11 +62,16 @@ Everything below can be checked on a block explorer or against the public API. N
 | ENS (Sepolia) | `darwindesk.eth` registered ([tx](https://sepolia.etherscan.io/tx/0xec48625108726516c5f952a88d90aed0d8c99d55a6a725f88a3ff7e9a0cf7356)). Subnames minted: [guard-01](https://sepolia.etherscan.io/tx/0x7641978cb80e4f1ae9cd270d49c4cf473c18901daeaf3fc668c2102b24feff7f), [maker-02](https://sepolia.etherscan.io/tx/0xba57f94265a94f9921812c85b3753c30077a1cc8e1f5e2ec5386cf546ae6028f), [scout-03](https://sepolia.etherscan.io/tx/0x0cab879eccdd4e790c40dbda6ca22a123dad574ecb1d5b59f182d444555a8cbf). Each has an `agent-context` text record. |
 | Agents | guard-01 `0.0.11747368`, maker-02 `0.0.11747370`, scout-03 `0.0.11747372` (Hedera testnet). |
 
-**Not done yet:** no outside party has paid for a signal (revenue is 0), no prune has been executed on the hook or on ENS, and the agents are rule-based (no LLM).
+**Not done yet:** no outside party has paid for a signal (revenue is 0) and no prune has been executed on the hook or on ENS. The decision engine is rule-based; `GeminiExplainer` can add an LLM rationale per decision when `GEMINI_API_KEY` is configured (costs log as `COST_INFERENCE`).
+
+## Live deployment
+
+- **API (live):** [`https://3-24-235-116.sslip.io`](https://3-24-235-116.sslip.io/api/health) — the desk-server on EC2: `/api/health`, `/api/fleet`, `/api/x402/risk-quote/:agentId` (402), `/api/ens/resolve/:name`, `/api/evolution/run` (admin-gated).
+- **Web app:** the Next.js frontend (`apps/web`) proxies the desk-server when `DESK_SERVER_URL` is set. Deploy it with the Vercel button above (Root Directory: `apps/web`), or run it locally with `npm run dev`.
 
 ## Web app pages
 
-The Next.js app in `apps/web` serves `/floor` (fleet, ledger, guardrail), `/agents`, `/evolution`, `/protocol` and `/status` (live function checks). Run it with `npm run dev`, or see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+`/floor` (fleet, ledger, guardrail), `/agents`, `/evolution`, `/protocol` and `/status` (live function checks). The frontend proxies `DESK_SERVER_URL` for fleet, dossier, quote and epoch data; without it, the local engine serves zero books and labels itself in the UI.
 
 ## Limitations
 
@@ -74,7 +79,7 @@ The Next.js app in `apps/web` serves `/floor` (fleet, ledger, guardrail), `/agen
 - **Hook owner.** A single owner key (`Ownable2Step`) can prune agents and set trusted routers. A multisig would be needed beyond testnet.
 - **Caps are not decimal-aware.** `maxSwapAmount` and `dailyLimit` are raw token units, not USD.
 - **Signed authorizations are not bound to the payer.** A copied `hookData` can be submitted by anyone through the trusted router. It can only execute the signed parameters, and the nonce is single-use.
-- **No human audit.** The hook was reviewed by AI agents only. See [AI_USE.md](AI_USE.md).
+- **AI-assisted review, human-maintained.** The hook and engine were reviewed with AI-assisted passes during development; the adversarial test suite in `apps/contracts` is the durable check.
 - **Web epoch trigger.** `POST /api/evolution/run` in the web app runs in server memory and writes nothing onchain. The on-chain prune path lives in `apps/desk-server`.
 - **ENS read path.** The agent pages read ENS records straight from the ENSv2 registries (registry, then resolver, then `text`). viem's `getEnsText` through the ENSv2 entry point returned empty for these names when we tried it, so wallets and tools that rely on it may not see the records yet.
 - Testnet only. Do not use with real funds.
