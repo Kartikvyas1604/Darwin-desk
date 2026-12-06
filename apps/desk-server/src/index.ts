@@ -13,6 +13,7 @@ import { UniswapHookAdapter } from "./adapters/UniswapHookAdapter.ts";
 import type { DeskHookAdapter } from "./adapters/UniswapHookAdapter.ts";
 import { EnsV2Adapter } from "./adapters/EnsV2Adapter.ts";
 import { RiskDecisionEngine, SaucerSwapMirrorPriceFeed } from "./runner/RiskDecisionEngine.ts";
+import { GeminiExplainer } from "./runner/GeminiExplainer.ts";
 import { EvolutionController } from "./runner/EvolutionController.ts";
 import type { AgentState } from "./shared.ts";
 
@@ -42,7 +43,8 @@ function main() {
   const agentKeys: Record<string, string> = live ? JSON.parse(live.AGENT_KEYS) : {};
   const keyOfAccount = (id: string) => { const a = db.listAgents().find((x) => x.hederaAccountId === id); return a ? agentKeys[a.agentId] : undefined; };
   const feed = new SaucerSwapMirrorPriceFeed({ mirrorUrl: base.HEDERA_MIRROR_URL, network: base.HEDERA_NETWORK });
-  const engine = new RiskDecisionEngine(feed);
+  const gemini = process.env.GEMINI_API_KEY ? new GeminiExplainer({ apiKey: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL }) : undefined;
+  const engine = new RiskDecisionEngine(feed, gemini);
   const hedera = new HederaAdapter({
     network: base.HEDERA_NETWORK, mirrorUrl: base.HEDERA_MIRROR_URL, facilitatorUrl: live?.BLOCKY402_FACILITATOR_URL, asset: base.X402_ASSET,
     operator: live ? { id: live.HEDERA_OPERATOR_ID, key: live.HEDERA_OPERATOR_KEY } : undefined,

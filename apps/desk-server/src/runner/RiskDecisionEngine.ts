@@ -2,6 +2,7 @@ import { decodeFunctionResult, encodeFunctionData, parseAbi } from "viem";
 import { canonicalJson, sha256Hex } from "../shared.ts";
 import { UpstreamError } from "../guard.ts";
 import { SAUCER_TESTNET, toEvm } from "../adapters/HederaAdapter.ts";
+import type { DecisionExplainer, LlmRationale } from "./GeminiExplainer.ts";
 
 export interface PriceQuote {
   pair: string;
@@ -67,6 +68,8 @@ export interface RiskDecision {
   confidenceBps: number;
   rationale: { rule: string; input: string; effect: string }[];
   inputs: { source: string; priceMicroUsd: string; probeImpactBps: string; asOf: number };
+  /** Present only when an LLM wrote a rationale; it is part of reasonHash. */
+  llm?: LlmRationale;
   reasonHash: `0x${string}`;
 }
 
@@ -91,6 +94,13 @@ export function evaluate(q: PriceQuote): RiskDecision {
 
 export class RiskDecisionEngine {
   private readonly feed: PriceFeed;
-  constructor(feed: PriceFeed) { this.feed = feed; }
-  async decide(pair: string): Promise<RiskDecision> { return evaluate(await this.feed.getQuote(pair)); }
+  private readonly explainer?: DecisionExplainer;
+  constructor(feed: PriceFeed, explainer?: DecisionExplainer) { this.feed = feed; this.explainer = explainer; }
+  async decide(pair: string): Promise<RiskDecision> {
+    const d = evaluate(await this.feed.getQuote(pair));
+    const llm = await this.explainer?.explain(d);
+    if (!llm) return d; // no explainer or it failed: the rule-based decision stands, hash unchanged
+    const { reasonHash: _old, ...body } = d;
+    return { ...d, llm, reasonHash: `0x${sha256Hex(canonicalJson({ ...body, llm }))}` };
+  }
 }

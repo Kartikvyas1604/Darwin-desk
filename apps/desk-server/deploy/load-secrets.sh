@@ -12,3 +12,7 @@ for name in ADMIN_API_KEY HEDERA_OPERATOR_KEY DESK_PRIVATE_KEY AGENT_KEYS; do
   # systemd EnvironmentFile: single-quote so JSON (AGENT_KEYS) survives
   printf "%s='%s'\n" "$name" "$val" >> "$OUT"
 done
+# Optional: without it the desk serves rule-based decisions only.
+if val=$(aws ssm get-parameter --region "$REGION" --with-decryption --name "/darwindesk/GEMINI_API_KEY" --query Parameter.Value --output text 2>/dev/null); then
+  printf "GEMINI_API_KEY='%s'\n" "$val" >> "$OUT"
+fi

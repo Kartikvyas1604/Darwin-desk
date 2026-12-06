@@ -87,11 +87,10 @@ export function X402Mini() {
 
 /** Pillar 2 — the namespace as org chart, live subtree. */
 export function FleetTreeMini() {
-  const rows = [
-    { name: "guard-01", status: "active" as const, gen: 1 },
-    { name: "maker-02", status: "active" as const, gen: 1 },
-    { name: "guard-04", status: "active" as const, gen: 2 },
-    { name: "scout-03", status: "pruned" as const, gen: 1 },
+  const rows: { name: string; status: "active" | "pruned"; gen: number }[] = [
+    { name: "guard-01", status: "active", gen: 1 },
+    { name: "maker-02", status: "active", gen: 1 },
+    { name: "scout-03", status: "active", gen: 1 },
   ];
   return (
     <MiniWindow title="*.darwindesk.eth · ENSv2 subtree">
