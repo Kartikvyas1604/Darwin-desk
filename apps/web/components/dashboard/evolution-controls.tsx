@@ -102,8 +102,11 @@ export function EvolutionControls({ onSettled }: { onSettled?: () => void }) {
             if (prunedList.length > 0) {
               parts.push(
                 <span key="pruned" className="text-pruned">
-                  {prunedList.map((id) => (
-                    <EnsName key={id} name={`${id}.darwindesk.eth`} strikethrough className="text-[11px]" />
+                  {prunedList.map((id, i) => (
+                    <span key={id}>
+                      {i > 0 ? ", " : ""}
+                      <EnsName name={`${id}.darwindesk.eth`} strikethrough className="text-[11px]" />
+                    </span>
                   ))}{" "}
                   pruned{" "}
                 </span>,

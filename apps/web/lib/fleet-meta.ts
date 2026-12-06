@@ -30,7 +30,7 @@ export const STRATEGY_META: Record<
 
 /**
  * AgentGuardHook v2 policy — mirrors the deployed hook
- * (Contracts/contracts/contracts/AgentGuardHook.sol) and its deploy defaults.
+ * (apps/contracts/contracts/AgentGuardHook.sol) and its deploy defaults.
  */
 export const HOOK_POLICY = {
   hookAddress: "0x3c97Eb5260c84bcaE81C2fAbc661D32668cA40C0",

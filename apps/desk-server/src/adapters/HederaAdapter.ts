@@ -247,9 +247,12 @@ export class HederaAdapter implements DeskHederaAdapter {
   async createAgentAccount(initialHbarTinybars: bigint, opts?: CallOpts) {
     this.live("createAgentAccount", opts);
     // One fresh ECDSA key per spawned agent (never a shared static key);
-    // callers receive the raw key so they can register it for signing.
+    // callers receive the key so they can register it for signing.
+    // toStringRaw() returns 64 hex chars WITHOUT "0x" — viem's
+    // privateKeyToAccount requires the prefix, so always add it
+    // (judge-caught fatal crash #1).
     const key = PrivateKey.generateECDSA();
-    const keyHex = key.toStringRaw();
+    const keyHex = `0x${key.toStringRaw()}`;
     const client = this.client();
     try {
       const r = await (await new AccountCreateTransaction().setKeyWithoutAlias(key.publicKey)

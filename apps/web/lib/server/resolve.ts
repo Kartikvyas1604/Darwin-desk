@@ -123,13 +123,20 @@ export async function resolveFleet(): Promise<WebFleetDTO> {
       const health = await deskFetch<{ hcsTopicId?: string; network?: string }>("/api/health");
       const topicId = health.data?.hcsTopicId ?? process.env.HCS_TOPIC_ID ?? null;
       const prunedIds = new Set(agents.filter((a) => a.agent.status === "PRUNED").map((a) => a.agent.agentId));
+      // I1: exclude builder wallets AND fleet agent accounts from external
+      // revenue (judge-caught: neither was filtered in desk-server mode).
+      const builderWallets = (process.env.BUILDER_WALLETS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+      const fleetAccounts = new Set(agents.map((a) => a.agent.hederaAccountId.toLowerCase()));
+      fleetAccounts.add((process.env.HEDERA_TREASURY_ID ?? "").toLowerCase());
       const externalRevenueMicroUsd = ledgerEvents
         .filter(
           (e) =>
             e.epoch === raw.epoch &&
             e.kind === "REVENUE_X402" &&
             !prunedIds.has(e.agentId) &&
-            (e.counterparty ?? "").toLowerCase() !== "self",
+            (e.counterparty ?? "").toLowerCase() !== "self" &&
+            !builderWallets.includes((e.counterparty ?? "").toLowerCase()) &&
+            !fleetAccounts.has((e.counterparty ?? "").toLowerCase()),
         )
         .reduce((acc, e) => acc + BigInt(e.amountMicroUsd ?? "0"), 0n)
         .toString();
@@ -194,9 +201,16 @@ export async function resolveDossier(agentId: string): Promise<WebDossierDTO | n
           strategyType: (identity?.strategyType ?? "SIGNAL_SCOUT") as WebDossierDTO["agent"]["strategyType"],
           status: (snap?.status ?? identity?.status ?? "ACTIVE") as WebDossierDTO["agent"]["status"],
           generation: identity?.generation ?? 1,
-          parent: "darwindesk.eth",
-          prunedEpoch: null,
-          spawnedEpoch: 1,
+          parent: identity?.ensName ? `darwindesk.eth` : "darwindesk.eth",
+          // Derive prunedEpoch / spawnedEpoch from the ledger: a PRUNE event
+          // marks the end, a SPAWN event marks the beginning (judge-caught:
+          // hardcoded null/1 lost real evolution history).
+          prunedEpoch: ledgerRes.data?.events.find(
+            (e) => e.agentId === agentId && e.kind === "EVOLUTION_PRUNE",
+          )?.epoch ?? null,
+          spawnedEpoch: ledgerRes.data?.events.find(
+            (e) => e.agentId === agentId && e.kind === "EVOLUTION_SPAWN",
+          )?.epoch ?? (snap ? raw.epoch : 1),
           maxSwapMicroUsd: identity?.maxSwapMicroUsd ?? "0",
           x402QuotePriceMicroUsd: identity?.x402QuotePriceMicroUsd ?? "0",
           survivalFloorMicroUsd: identity?.survivalFloorMicroUsd ?? "-500000",

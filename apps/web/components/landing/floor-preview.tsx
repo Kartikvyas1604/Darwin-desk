@@ -109,7 +109,7 @@ export function FloorPreview({ fleet }: { fleet: PreviewFleet }) {
 
         <div className="bg-surface px-3 py-3">
           <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-ink-muted">
-            HCS ledger · live
+            HCS ledger · {fleet.source === "desk-server" ? "live" : "snapshot"}
           </p>
           <ul className="mt-2 space-y-1.5">
             {ledgerRows.map((e) => (

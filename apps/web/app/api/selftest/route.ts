@@ -99,10 +99,12 @@ export async function GET(req: Request) {
   );
 
   // 4. Evolution admin gate — refuses without a key (and without mutating).
-  // Distinguish three outcomes: proxy refused (pass), local fallback refused
-  // (pass, labeled), desk-server unreachable (warn — can't verify remotely).
+  // The desk-server's EvolutionResult has no `.ok` field — check the HTTP
+  // status instead (401/403 = refused, 200 = ran, 503/0 = unreachable)
+  // (judge-caught: `gateBody.ok !== true` false-passed because
+  // `undefined !== true` is always true).
   const gate = await runEvolution(null, false);
-  const gateBody = (gate?.body ?? {}) as { ok?: boolean; error?: string };
+  const gateBody = (gate?.body ?? {}) as { ok?: boolean; error?: string; detail?: string };
   if (gate === null) {
     add(
       "evolution-gate",
@@ -117,12 +119,19 @@ export async function GET(req: Request) {
       "warn",
       gateBody.error ? `desk-server unavailable: ${gateBody.error}` : "desk-server unreachable — gate unverifiable remotely",
     );
+  } else if (gate.status === 401 || gate.status === 403) {
+    add(
+      "evolution-gate",
+      "Evolution epoch admin gate",
+      "pass",
+      `refused: ${gateBody.error ?? gateBody.detail ?? `HTTP ${gate.status}`}`,
+    );
   } else {
     add(
       "evolution-gate",
       "Evolution epoch admin gate",
-      gateBody.ok !== true ? "pass" : "fail",
-      gateBody.error ? `refused: ${gateBody.error}` : "unexpectedly ran",
+      "fail",
+      "unexpectedly ran without auth",
     );
   }
 

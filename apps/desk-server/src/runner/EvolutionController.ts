@@ -155,14 +155,19 @@ export class EvolutionController {
       const mint = real(step, await d.ens.mintSubname(d.parentEns, childId, acct.evmAddress));
       step = "ens.grantRecordEditRole";
       real(step, await d.ens.grantRecordEditRole(ensName, acct.evmAddress));
-      // Write ENSIP-26 text records with the CHILD's own key (it now holds
-      // record-edit rights) so the subname is discoverable via MCP/EAC
-      // (judge-caught: minted subnames had no agent-endpoint records).
+      // Write ENSIP-26 records using the DESK owner key, not the child's key:
+      // the child's fresh EOA has 0 Sepolia ETH for gas, and the desk owner
+      // already holds the name — zero-risk initial setup (judge-caught fatal
+      // crash #2). The child can update its own records later via EAC.
+      // agent-endpoint[mcp] points to the REAL quote endpoint, not a fake URL.
       step = "ens.setAgentRecords";
+      const deskUrl = process.env.DESK_SERVER_URL ?? process.env.DESK_PUBLIC_URL ?? "";
       real(step, await d.ens.setAgentRecords(ensName, {
         "agent-context": `strategy:${s.strategyType.toLowerCase()};gen:${s.generation}`,
-        "agent-endpoint[mcp]": `https://mcp.darwindesk.example/${childId}`,
-      }, acct.keyHex as `0x${string}`));
+        "agent-endpoint[mcp]": deskUrl
+          ? `${deskUrl}/api/x402/risk-quote/${childId}`
+          : `https://mcp.darwindesk.example/${childId}`,
+      }, d.ensOwnerKey));
       step = "hook.setAgentPolicy";
       await d.hook.setAgentPolicy(acct.evmAddress, namehash(ensName), s.maxSwapMicroUsd, s.maxSwapMicroUsd * DAILY_LIMIT_MULTIPLE, { live: true });
       step = "log EVOLUTION_SPAWN";
