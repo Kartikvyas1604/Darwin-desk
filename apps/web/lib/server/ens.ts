@@ -14,13 +14,16 @@ import type { EnsLookup } from "@/lib/ens-types";
  */
 const RPC_URL = process.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
 const ETH_REGISTRY = (process.env.ENS_ETH_REGISTRY ?? "0x67b728a792e789a8978b30cf1b3b641f19354b43") as Address;
-const KEYS = ["agent-context", "agent-endpoint[mcp]", "agent-endpoint[a2a]"] as const;
+const KEYS = ["agent-context", "agent-endpoint[web]", "agent-endpoint[mcp]", "agent-endpoint[a2a]"] as const;
 const TTL_MS = 30_000;
 
 const client = createPublicClient({ chain: sepolia, transport: http(RPC_URL, { timeout: 8_000 }) });
 const ethRegistryAbi = parseAbi(["function getSubregistry(string label) view returns (address)"]);
 const subregistryAbi = parseAbi(["function getResolver(string label) view returns (address)"]);
-const resolverAbi = parseAbi(["function text(bytes32 node, string key) view returns (string)"]);
+const resolverAbi = parseAbi([
+  "function text(bytes32 node, string key) view returns (string)",
+  "function addr(bytes32 node) view returns (address)",
+]);
 
 const cache = new Map<string, { at: number; value: EnsLookup }>();
 
@@ -49,7 +52,11 @@ async function lookup(ensName: string): Promise<EnsLookup> {
     const values = await Promise.all(
       KEYS.map((key) => client.readContract({ address: resolver, abi: resolverAbi, functionName: "text", args: [node, key] })),
     );
-    const records = KEYS.map((key, i) => ({ key, value: values[i] ?? "" })).filter((r) => r.value !== "");
+    const evm = await client.readContract({ address: resolver, abi: resolverAbi, functionName: "addr", args: [node] }).catch(() => zeroAddress);
+    const records = [
+      ...(evm !== zeroAddress ? [{ key: "addr (EVM)", value: evm as string }] : []),
+      ...KEYS.map((key, i) => ({ key: key as string, value: values[i] ?? "" })).filter((r) => r.value !== ""),
+    ];
     return { status: "resolved", resolver, subregistry, records };
   } catch (e) {
     return { status: "error", message: (e as Error).message.split("\n")[0]!.slice(0, 160) };
