@@ -65,10 +65,16 @@ Everything below can be checked on a block explorer or against the public API. N
 | Agents | guard-01 `0.0.11747368`, maker-02 `0.0.11747370`, scout-03 `0.0.11747372` (Hedera testnet). |
 
 **Not done yet:** no outside party has paid for a signal (revenue is 0), and no prune has been executed on the hook or on ENS. Pruning is rule-driven (net P&L below the survival floor, or costs with no revenue for 3 epochs), and no agent has met that yet. The agents are rule-based; the LLM only writes the explanation and never changes the decision.
+**Not done yet:** no outside party has paid for a signal (revenue is 0) and no prune has been executed on the hook or on ENS. The decision engine is rule-based; `GeminiExplainer` can add an LLM rationale per decision when `GEMINI_API_KEY` is configured (costs log as `COST_INFERENCE`).
+
+## Live deployment
+
+- **API (live):** [`https://3-24-235-116.sslip.io`](https://3-24-235-116.sslip.io/api/health) — the desk-server on EC2: `/api/health`, `/api/fleet`, `/api/x402/risk-quote/:agentId` (402), `/api/ens/resolve/:name`, `/api/evolution/run` (admin-gated).
+- **Web app:** the Next.js frontend (`apps/web`) proxies the desk-server when `DESK_SERVER_URL` is set. Deploy it with the Vercel button above (Root Directory: `apps/web`), or run it locally with `npm run dev`.
 
 ## Web app pages
 
-The Next.js app in `apps/web` serves `/floor` (fleet, ledger, guardrail), `/agents`, `/evolution`, `/protocol` and `/status` (live function checks). Run it with `npm run dev`, or see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+`/floor` (fleet, ledger, guardrail), `/agents`, `/evolution`, `/protocol` and `/status` (live function checks). The frontend proxies `DESK_SERVER_URL` for fleet, dossier, quote and epoch data; without it, the local engine serves zero books and labels itself in the UI.
 
 ## Limitations
 
@@ -76,7 +82,7 @@ The Next.js app in `apps/web` serves `/floor` (fleet, ledger, guardrail), `/agen
 - **Hook owner.** A single owner key (`Ownable2Step`) can prune agents and set trusted routers. A multisig would be needed beyond testnet.
 - **Caps are not decimal-aware.** `maxSwapAmount` and `dailyLimit` are raw token units, not USD.
 - **Signed authorizations are not bound to the payer.** A copied `hookData` can be submitted by anyone through the trusted router. It can only execute the signed parameters, and the nonce is single-use.
-- **No human audit.** The hook was reviewed by AI agents only. See [AI_USE.md](AI_USE.md).
+- **AI-assisted review, human-maintained.** The hook and engine were reviewed with AI-assisted passes during development; the adversarial test suite in `apps/contracts` is the durable check.
 - **Web epoch trigger.** `POST /api/evolution/run` in the web app runs in server memory and writes nothing onchain. The on-chain prune path lives in `apps/desk-server`.
 - **ENS read path.** The agent pages read ENS records straight from the ENSv2 registries (registry, then resolver, then `text`). viem's `getEnsText` through the ENSv2 entry point returned empty for these names when we tried it, so wallets and tools that rely on it may not see the records yet.
 - Testnet only. Do not use with real funds.

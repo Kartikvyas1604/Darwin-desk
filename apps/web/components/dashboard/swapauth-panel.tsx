@@ -67,8 +67,10 @@ export function SwapAuthPanel({ authorizedAgents }: { authorizedAgents: string[]
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           ...params,
-          amountSpecified: params.amountSpecified.toString(),
+          amountSpecified: params.amountSpecified.toString(), // JSON-safe bigint
           sqrtPriceLimitX96: "4295128740",
+          nonce: params.nonce.toString(),
+          deadline: params.deadline.toString(),
           signature,
         }),
       });

@@ -4,7 +4,7 @@ import { HOOK_POLICY } from "@/lib/fleet-meta";
 import { SEPOLIA_CHAIN_ID } from "@/hooks/use-wallet";
 
 /**
- * Builds the exact EIP-712 typed data AgentGuardHook v2 expects in hookData:
+ * Builds the exact EIP-712 typed data AgentGuardHook v2 expects to recover:
  * SWAP_AUTH_TYPEHASH = SwapAuth(address agent,address router,bytes32 poolId,
  * bool zeroForOne,int256 amountSpecified,uint160 sqrtPriceLimitX96,
  * uint256 nonce,uint256 deadline). Signing happens in the connected wallet;
@@ -24,15 +24,22 @@ export interface SwapAuthParams {
   deadline: bigint; // unix seconds, ≤ 300s ahead per the hook
 }
 
-export function swapAuthTypedData(params: SwapAuthParams) {
-  return {
+/** All bigint values serializable for eth_signTypedData_v4's JSON payload. */
+export function swapAuthTypedDataJSON(params: SwapAuthParams): string {
+  const typedData = {
     domain: {
       name: "AgentGuardHook",
       version: "1",
       chainId: SEPOLIA_CHAIN_ID,
-      verifyingContract: HOOK_POLICY.hookAddress as `0x${string}`,
+      verifyingContract: HOOK_POLICY.hookAddress,
     },
     types: {
+      EIP712Domain: [
+        { name: "name", type: "string" },
+        { name: "version", type: "string" },
+        { name: "chainId", type: "uint256" },
+        { name: "verifyingContract", type: "address" },
+      ],
       SwapAuth: [
         { name: "agent", type: "address" },
         { name: "router", type: "address" },
@@ -44,37 +51,38 @@ export function swapAuthTypedData(params: SwapAuthParams) {
         { name: "deadline", type: "uint256" },
       ],
     },
-    primaryType: "SwapAuth" as const,
+    primaryType: "SwapAuth",
     message: {
-      agent: params.agent as `0x${string}`,
-      router: params.router as `0x${string}`,
-      poolId: params.poolId as `0x${string}`,
+      agent: params.agent,
+      router: params.router,
+      poolId: params.poolId,
       zeroForOne: params.zeroForOne,
-      amountSpecified: params.amountSpecified,
-      sqrtPriceLimitX96: MIN_SQRT_X96,
-      nonce: params.nonce,
-      deadline: params.deadline,
+      amountSpecified: params.amountSpecified.toString(), // JSON-safe
+      sqrtPriceLimitX96: MIN_SQRT_X96.toString(), // JSON-safe
+      nonce: params.nonce.toString(), // JSON-safe
+      deadline: params.deadline.toString(), // JSON-safe
     },
   };
+  return JSON.stringify(typedData);
 }
 
-/** ABI-encodes hookData exactly as the demo script does. */
+/**
+ * ABI-encodes hookData exactly as AgentGuardHook.sol:239 decodes it:
+ * abi.decode(hookData, (address agent, uint256 deadline, uint256 nonce, bytes signature))
+ */
 export function encodeHookData(params: SwapAuthParams, signature: string): string {
-  const hex = (n: bigint, bytes: number) => n.toString(16).padStart(bytes * 2, "0");
-  const agentWord = params.agent.toLowerCase().replace(/^0x/, "").padStart(64, "0");
-  const routerWord = params.router.toLowerCase().replace(/^0x/, "").padStart(64, "0");
-  const poolWord = params.poolId.toLowerCase().replace(/^0x/, "");
-  const zeroForOneWord = (params.zeroForOne ? "1" : "0").padStart(64, "0");
-  // int256 negative → two's complement
-  const amountWord = params.amountSpecified < 0n
-    ? (params.amountSpecified + (1n << 256n)).toString(16).padStart(64, "0")
-    : params.amountSpecified.toString(16).padStart(64, "0");
-  const sqrtWord = hex(MIN_SQRT_X96, 32);
-  const nonceWord = hex(params.nonce, 32);
-  const deadlineWord = hex(params.deadline, 32);
-  const sig = signature.replace(/^0x/, "");
-  const sigLenWord = hex(BigInt(sig.length / 2), 32);
-  return `0x${agentWord}${routerWord}${poolWord}${zeroForOneWord}${amountWord}${sqrtWord}${nonceWord}${deadlineWord}${sigLenWord}${sig}`;
+  const clean = signature.replace(/^0x/, "");
+  const words = [
+    params.agent.toLowerCase().replace(/^0x/, "").padStart(64, "0"), // address
+    params.deadline.toString(16).padStart(64, "0"), // uint256 deadline
+    params.nonce.toString(16).padStart(64, "0"), // uint256 nonce
+    (Math.floor(clean.length / 2)).toString(16).padStart(64, "0"), // bytes length
+    clean, // bytes data (padded to word boundary by the ABI rule below)
+  ];
+  // ABI dynamic bytes: data is zero-padded to a 32-byte boundary
+  const dataPadded = clean.padEnd(Math.ceil(clean.length / 64) * 64, "0");
+  words[words.length - 1] = dataPadded;
+  return `0x${words.join("")}`;
 }
 
 export async function signSwapAuth(
@@ -82,9 +90,9 @@ export async function signSwapAuth(
   address: string,
   params: SwapAuthParams,
 ): Promise<string> {
-  const typedData = swapAuthTypedData(params);
+  const typedDataJson = swapAuthTypedDataJSON(params);
   return (await provider.request({
     method: "eth_signTypedData_v4",
-    params: [address, JSON.stringify(typedData)],
+    params: [address, typedDataJson],
   })) as string;
 }

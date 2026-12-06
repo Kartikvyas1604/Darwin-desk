@@ -27,7 +27,7 @@ export const SWAP_AUTH_TYPES = {
 export interface DeskHookAdapter extends IUniswapHookAdapter {
   setAgentPolicy(agent: Address, ensNode: Hex, maxSwap: bigint, dailyLimit: bigint, opts?: CallOpts): Promise<Hex>;
   pruneAgent(agent: Address, opts?: CallOpts): Promise<Hex>;
-  executeGuardedSwap(agent: Address, zeroForOne: boolean, amountSpecified: bigint, opts?: CallOpts): Promise<{ txHash: Hex; allowed: boolean; revertReason?: string }>;
+  executeGuardedSwap(agent: Address, zeroForOne: boolean, amountSpecified: bigint, opts?: CallOpts): Promise<{ txHash: Hex; allowed: boolean; revertReason?: string; gasUsed?: bigint; effectiveGasPriceWei?: bigint }>;
 }
 
 export interface PoolKey { currency0: Address; currency1: Address; fee: number; tickSpacing: number; hooks: Address }
@@ -113,6 +113,8 @@ export class UniswapHookAdapter implements DeskHookAdapter {
     }
     const txHash = await wallet.writeContract(request);
     const r = await this.o.publicClient.waitForTransactionReceipt({ hash: txHash });
-    return r.status === "success" ? { txHash, allowed: true } : { txHash, allowed: false, revertReason: "reverted on chain" };
+    if (r.status !== "success") return { txHash, allowed: false, revertReason: "reverted on chain" };
+    // Real execution cost, for the ledger: gas burned × effective price.
+    return { txHash, allowed: true, gasUsed: r.gasUsed, effectiveGasPriceWei: r.effectiveGasPrice };
   }
 }

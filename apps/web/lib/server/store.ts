@@ -16,6 +16,7 @@ import type {
   StrategyType,
 } from "@/lib/engine/types";
 import { loadRegistry } from "@/lib/server/registry";
+import { ensRecordsFor } from "@/lib/server/ens-records";
 
 /**
  * Fleet store — the web app's backend source of truth. Fully event-sourced:
@@ -122,27 +123,35 @@ async function hydrateFromMirror(): Promise<void> {
   const url = process.env.HEDERA_MIRROR_URL!.replace(/\/$/, "");
   const topicId = process.env.HCS_TOPIC_ID!;
   try {
-    const res = await fetch(`${url}/topics/${topicId}/messages?limit=100`, {
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) return;
-    const body = (await res.json()) as {
-      messages?: Array<{ message: string; sequence_number: number }>;
-    };
+    // Full pagination + descending order: only the first page would silently
+    // drop history once the topic grows past one page of 100 messages.
+    let next: string | null = `${url}/topics/${topicId}/messages?limit=100&order=desc`;
     const decoded: StoreEvent[] = [];
-    for (const m of body.messages ?? []) {
-      try {
-        const parsed = JSON.parse(Buffer.from(m.message, "base64").toString("utf8")) as HcsLedgerEvent;
-        if (parsed.v !== 1 || !parsed.agentId || !parsed.kind) continue;
-        decoded.push({
-          ...parsed,
-          seq: m.sequence_number,
-          note: typeof parsed.reasonHash === "string" ? parsed.kind : parsed.kind,
-          txNetwork: url.includes("mainnet") ? "HEDERA_MAINNET" : "HEDERA_TESTNET",
-        });
-      } catch {
-        // Malformed mirror message — skip, never crash the feed.
+    for (let page = 0; next && page < 100; page++) {
+      const res = await fetch(next, { signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) break;
+      const body = (await res.json()) as {
+        messages?: Array<{ message: string; sequence_number: number }>;
+        links?: { next?: string };
+      };
+      const origin = new URL(url).origin;
+      for (const m of body.messages ?? []) {
+        try {
+          const parsed = JSON.parse(Buffer.from(m.message, "base64").toString("utf8")) as HcsLedgerEvent;
+          if (parsed.v !== 1 || !parsed.agentId || !parsed.kind) continue;
+          decoded.push({
+            ...parsed,
+            seq: m.sequence_number,
+            note: parsed.kind,
+            txNetwork: url.includes("mainnet") ? "HEDERA_MAINNET" : "HEDERA_TESTNET",
+          });
+        } catch {
+          // Malformed mirror message — skip, never crash the feed.
+        }
       }
+      next = body.links?.next
+        ? (body.links.next.startsWith("http") ? body.links.next : origin + body.links.next)
+        : null;
     }
     if (decoded.length > 0) {
       s.mirrorEvents = decoded.sort((a, b) => b.ts - a.ts || b.seq - a.seq);
@@ -371,6 +380,7 @@ export interface DossierDTO {
   marginBps: string;
   stateHash: string;
   events: EventDTO[];
+  ensRecords: string[];
 }
 
 export function getAgentDossierDTO(agentId: string): DossierDTO | null {
@@ -411,6 +421,7 @@ export function getAgentDossierDTO(agentId: string): DossierDTO | null {
     totalCostMicroUsd: snap.totalCostMicroUsd.toString(),
     marginBps: snap.marginBps.toString(),
     stateHash,
+    ensRecords: ensRecordsFor(agent),
     events: events.map(toEventDTO),
   };
 }

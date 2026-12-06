@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/brand/logo";
-import { storeHealth } from "@/lib/server/store";
+import { resolveFleet } from "@/lib/server/resolve";
 
 const COLUMNS = [
   {
@@ -33,7 +33,7 @@ const COLUMNS = [
 ] as const;
 
 export async function SiteFooter() {
-  const health = storeHealth();
+  const fleet = await resolveFleet();
   return (
     <footer className="border-t border-edge bg-base">
       <div className="mx-auto w-full max-w-7xl px-4 py-12 md:px-6 lg:px-8">
@@ -53,7 +53,7 @@ export async function SiteFooter() {
             </p>
             <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-edge bg-surface px-3 py-1 font-mono text-[11px] text-ink-muted">
               <span className="pulse-dot size-1.5 rounded-full bg-phosphor text-phosphor" aria-hidden />
-              Fleet feed live · epoch {health.epoch}
+              Fleet feed · epoch {fleet.epoch} · {fleet.source === "desk-server" ? "live" : "engine snapshot"}
             </p>
           </div>
 

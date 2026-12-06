@@ -26,6 +26,23 @@ export interface X402Deps {
 
 const norm = (s: string) => s.toLowerCase();
 
+/**
+ * sha256 over the DECODED payment payload with sorted keys: semantically
+ * identical base64 re-encodings hash to the same value, closing the
+ * re-encode replay window the raw-header hash left open.
+ */
+function canonicalHeader(header: string): string {
+  let payload: unknown;
+  try { payload = JSON.parse(Buffer.from(header, "base64").toString("utf8")); } catch { return header; }
+  const canonical = (v: unknown): string => {
+    if (v === null || typeof v !== "object") return JSON.stringify(v);
+    if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o).sort().map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`).join(",")}}`;
+  };
+  return canonical(payload);
+}
+
 export function x402Router(d: X402Deps): Router {
   const r = Router();
   const now = () => (d.now ?? (() => Math.floor(Date.now() / 1000)))();
@@ -52,11 +69,19 @@ export function x402Router(d: X402Deps): Router {
       if (!header) return await send402(req, res, agent, "payment_required");
       if (!d.live) return void res.status(503).json({ error: "writes_disabled", message: "LIVE_MODE is not enabled or server is read-only" });
 
-      const headerHash = createHash("sha256").update(header).digest("hex");
+      // Hash the DECODED payment payload canonically, not the raw base64: a
+      // payer re-encoding the same JSON (whitespace / key order) must collide
+      // with the original, or a re-encoded replay could reach settleX402
+      // before the txRef dedupe catches it.
+      const headerHash = createHash("sha256").update(canonicalHeader(header)).digest("hex");
       if (!d.db.reserveHeader(headerHash, agent.agentId, now())) return void res.status(409).json({ error: "payment_already_used" });
       let finalized = false;
       try {
         const price = agent.x402QuotePriceMicroUsd;
+        // Requirements are built exactly once, before verification: a
+        // facilitator hiccup after settlement must never turn a paid request
+        // into a 500/503.
+        const requirements = await d.hedera.buildRequirements(price, agent.hederaAccountId);
         const { payer } = await d.hedera.verifyX402(header, price, agent.hederaAccountId, { live: true });
         // I1: refuse builder / fleet counterparties BEFORE settling so no money moves for non-revenue.
         const fleet = d.db.listAgents().map((a) => norm(a.hederaAccountId));
@@ -84,17 +109,26 @@ export function x402Router(d: X402Deps): Router {
         let hcsSeq: number | null = null;
         let ledgerPending = false;
         for (const ev of events) {
-          try {
-            const seq = await recordEvent(ctx, ev);
+          // Bounded inline retry before marking the row pending: a transient
+          // mirror/memo error must not leave hcs_seq NULL forever.
+          let seq: number | null = null;
+          let lastErr: unknown = null;
+          for (let attempt = 0; attempt < 3 && seq === null; attempt++) {
+            try {
+              if (attempt > 0) await new Promise((r) => setTimeout(r, 400 * attempt));
+              seq = await recordEvent(ctx, ev);
+            } catch (e) { lastErr = e; }
+          }
+          if (seq !== null) {
             if (ev.kind === "REVENUE_X402") hcsSeq = seq;
-          } catch (e) {
+          } else {
             ledgerPending = true;
             d.db.insertEvent(ev, { seq: null, txId: null }); // cached only; HCS publish must be retried by an operator
-            console.error(JSON.stringify({ evt: "hcs_publish_failed", txRef: ev.txRef, error: (e as Error).message }));
+            console.error(JSON.stringify({ evt: "hcs_publish_failed", txRef: ev.txRef, error: (lastErr as Error)?.message }));
           }
         }
         d.db.finalizeReceipt(headerHash, { txRef: txId, payer: settledPayer || payer, amountMicroUsd: price, asset: d.asset,
-          amountAtomic: BigInt((await d.hedera.buildRequirements(price, agent.hederaAccountId)).amount), hcsSeq });
+          amountAtomic: BigInt(requirements.amount), hcsSeq });
         return void res.status(200).json({
           agentId: agent.agentId, ensName: agent.ensName, pair, riskScore: decision.riskScore,
           recommendedMaxSlippageBps: decision.recommendedMaxSlippageBps, liquidationRisk: decision.liquidationRisk,

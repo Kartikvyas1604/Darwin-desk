@@ -3,10 +3,10 @@ import { CtaLink } from "@/components/ui/cta";
 import { Badge } from "@/components/ui/badge";
 import { HeroKpis } from "@/components/landing/hero-kpis";
 import { FloorPreview } from "@/components/landing/floor-preview";
-import { getFleetDTO } from "@/lib/server/store";
+import { resolveFleet } from "@/lib/server/resolve";
 
-export function Hero() {
-  const fleet = getFleetDTO();
+export async function Hero() {
+  const fleet = await resolveFleet();
 
   return (
     <section className="relative overflow-hidden">
@@ -23,7 +23,7 @@ export function Hero() {
           <div className="max-w-2xl">
             <p className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-phosphor">
               <span className="pulse-dot size-1.5 rounded-full bg-phosphor text-phosphor" aria-hidden />
-              Live fleet · Epoch {fleet.epoch}
+              Fleet · Epoch {fleet.epoch} · {fleet.source === "desk-server" ? "live feed" : "engine snapshot"}
             </p>
 
             <h1 className="mt-6 font-display text-[clamp(44px,7vw,80px)] font-bold leading-[0.98] tracking-[-0.03em]">

@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import { StatusBadge } from "@/components/ui/badge";
 import { formatUsdcSigned, formatUsdcAbsolute } from "@/lib/format";
 import type { FleetDTO } from "@/lib/server/store";
+type PreviewFleet = Omit<FleetDTO, "source"> & { source: string };
 
 /**
  * FloorPreview — the homepage "product image": a framed miniature of the
@@ -11,7 +12,7 @@ import type { FleetDTO } from "@/lib/server/store";
  * Server-rendered from the same engine snapshot as everything else, linked
  * to /floor so "look at the homepage → understand the product".
  */
-export function FloorPreview({ fleet }: { fleet: FleetDTO }) {
+export function FloorPreview({ fleet }: { fleet: PreviewFleet }) {
   const active = fleet.agents.filter(
     (s) => s.agent.status === "ACTIVE" && BigInt(s.netPnlMicroUsd) >= BigInt(s.agent.survivalFloorMicroUsd),
   );

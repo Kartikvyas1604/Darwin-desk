@@ -22,7 +22,7 @@ export function SiteHeader() {
   useEffect(() => {
     fetch("/api/fleet")
       .then((r) => r.json())
-      .then((d: { source?: string }) => setFeedLive(d.source === "mirror"))
+      .then((d: { source?: string }) => setFeedLive(d.source === "desk-server" || d.source === "mirror"))
       .catch(() => setFeedLive(false));
   }, []);
 

@@ -25,7 +25,7 @@ export interface DeskHederaAdapter extends IHederaAdapter {
   settleX402(paymentHeader: string, expectedMicroUsd: bigint, payTo: string, opts?: CallOpts): Promise<{ txId: string; payer: string }>;
   fetchHcsMessages(topicId: string): Promise<HcsMessage[]>;
   // Same methods as IHederaAdapter, with the per-call live flag.
-  createAgentAccount(initialHbarTinybars: bigint, opts?: CallOpts): Promise<{ accountId: string; evmAddress: `0x${string}` }>;
+  createAgentAccount(initialHbarTinybars: bigint, opts?: CallOpts): Promise<{ accountId: string; evmAddress: `0x${string}`; keyHex: string }>;
   publishHcsEvent(topicId: string, event: HcsLedgerEvent, opts?: CallOpts): Promise<{ sequenceNumber: number; txId: string }>;
   payX402Resource(url: string, fromAccountId: string, opts?: CallOpts): Promise<{ txId: string; costMicroUsd: bigint; body: unknown }>;
   executeDefiAction(agentAccountId: string, action: DefiAction, opts?: CallOpts): Promise<{ txId: string; realizedDeltaMicroUsd: bigint }>;
@@ -41,7 +41,7 @@ export interface HederaAdapterOptions {
   operator?: { id: string; key: string };
   /** Agent ECDSA private key (hex) for a Hedera account id; from env only. */
   agentKey?: (accountId: string) => string | undefined;
-  /** One-shot key for the next createAgentAccount (generated offline, from env). */
+  /** @deprecated createAgentAccount now generates a fresh ECDSA key per agent and returns it. */
   newAgentKey?: () => string | undefined;
   hbarPriceMicroUsd?: () => Promise<bigint>;
   maxX402PayAtomic?: bigint;
@@ -168,10 +168,24 @@ export class HederaAdapter implements DeskHederaAdapter {
     const c = this.o.network === "mainnet" ? Client.forMainnet() : Client.forTestnet();
     return c.setOperator(s.id, PrivateKey.fromStringECDSA(s.key));
   }
+  /** Signing keys for freshly spawned agents (in-memory, per process). */
+  private readonly spawnedKeys = new Map<string, string>();
+
   private keyFor(accountId: string): string {
+    const registered = this.spawnedKeys.get(accountId);
+    if (registered) return registered; // freshly spawned children sign with their own key
     const k = this.o.agentKey?.(accountId);
     if (!k) throw new ConfigError(`no key configured for agent account ${accountId}`);
     return k;
+  }
+
+  /**
+   * Registers a freshly spawned agent's signing key so sweep / defi paths can
+   * sign on its behalf. In-memory only — durable custody stays with the
+   * operator (documented in SECURITY.md).
+   */
+  registerAgentKey(accountId: string, keyHex: string): void {
+    this.spawnedKeys.set(accountId, keyHex);
   }
 
   async publishHcsEvent(topicId: string, event: HcsLedgerEvent, opts?: CallOpts) {
@@ -232,14 +246,15 @@ export class HederaAdapter implements DeskHederaAdapter {
 
   async createAgentAccount(initialHbarTinybars: bigint, opts?: CallOpts) {
     this.live("createAgentAccount", opts);
-    const keyHex = this.o.newAgentKey?.();
-    if (!keyHex) throw new ConfigError("HEDERA_NEW_KEY not set: generate an ECDSA key offline and keep it yourself");
-    const key = PrivateKey.fromStringECDSA(keyHex);
+    // One fresh ECDSA key per spawned agent (never a shared static key);
+    // callers receive the raw key so they can register it for signing.
+    const key = PrivateKey.generateECDSA();
+    const keyHex = key.toStringRaw();
     const client = this.client();
     try {
       const r = await (await new AccountCreateTransaction().setKeyWithoutAlias(key.publicKey)
         .setInitialBalance(Hbar.fromTinybars(initialHbarTinybars.toString())).execute(client)).getReceipt(client);
-      return { accountId: r.accountId!.toString(), evmAddress: `0x${key.publicKey.toEvmAddress()}` as `0x${string}` };
+      return { accountId: r.accountId!.toString(), evmAddress: `0x${key.publicKey.toEvmAddress()}` as `0x${string}`, keyHex };
     } finally { client.close(); }
   }
 

@@ -53,6 +53,14 @@ export class DeskDb {
     this.sql.prepare(`UPDATE agents SET status = ? WHERE agent_id = ?`).run(status, id);
   }
 
+  /** Persists the engine's adaptive quote price for an agent (spec §5.3). */
+  updateAgentQuotePrice(id: string, x402QuotePriceMicroUsd: bigint): void {
+    const cur = this.getAgent(id);
+    if (!cur) throw new Error(`unknown agent ${id}`);
+    if (cur.x402QuotePriceMicroUsd === x402QuotePriceMicroUsd) return;
+    this.sql.prepare(`UPDATE agents SET x402_quote_price_micro_usd = ? WHERE agent_id = ?`).run(x402QuotePriceMicroUsd.toString(), id);
+  }
+
   /** false when tx_ref already exists (UNIQUE). */
   insertEvent(e: HcsLedgerEvent, hcs?: { seq: number | null; txId: string | null }): boolean {
     const r = this.sql.prepare(`INSERT OR IGNORE INTO ledger_events

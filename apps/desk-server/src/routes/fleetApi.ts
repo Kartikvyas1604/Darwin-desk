@@ -72,8 +72,16 @@ export function fleetRouter(d: FleetDeps): Router {
     await refresh();
     const epoch = d.db.currentEpoch();
     const { snapshot, stateHash } = computeFleetSnapshot({ events: sortEvents(d.db.allEvents()), agents: d.db.listAgents(), epoch, builderWallets: d.builderWallets });
-    const j = JSON.parse(JSON.stringify({ epoch, stateHash, agents: snapshot.agents, totals: snapshot.totals, stale: syncError !== null },
-      (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
+    const j = JSON.parse(JSON.stringify({
+      epoch, stateHash, agents: snapshot.agents, totals: snapshot.totals, stale: syncError !== null,
+      // Roster identity for consumers rendering the fleet tree / dossiers.
+      roster: d.db.listAgents().map((a) => ({
+        agentId: a.agentId, ensName: a.ensName, hederaAccountId: a.hederaAccountId, evmAddress: a.evmAddress,
+        strategyType: a.strategyType, status: a.status, generation: a.generation,
+        maxSwapMicroUsd: a.maxSwapMicroUsd.toString(), x402QuotePriceMicroUsd: a.x402QuotePriceMicroUsd.toString(),
+        survivalFloorMicroUsd: a.survivalFloorMicroUsd.toString(),
+      })),
+    }, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
     res.json(j);
   });
 
@@ -117,10 +125,19 @@ export function fleetRouter(d: FleetDeps): Router {
       let txRef: string;
       let kind: "REVENUE_DEFI" | "COST_GAS" | null = null;
       let delta = 0n;
+      let gasWei: bigint | undefined;
       if (venue === "uniswap") {
         const out = await d.hook.executeGuardedSwap(agent.evmAddress, true, -amount, { live: true });
         if (!out.allowed) return void res.json({ executed: false, blocked: true, revertReason: out.revertReason, txHash: out.txHash === "0x" + "0".repeat(64) ? null : out.txHash, decision });
         txRef = out.txHash;
+        // Book the real execution cost of a Sepolia tick: gas burned ×
+        // effective gas price, converted at ETH_USD_MICRO_USD (micro-USD per ETH).
+        if (out.gasUsed && out.effectiveGasPriceWei) {
+          const ethUsdMicroUsd = BigInt(process.env.ETH_USD_MICRO_USD ?? "3000000000"); // $3,000 default
+          gasWei = out.gasUsed * out.effectiveGasPriceWei;
+          delta = -(gasWei * ethUsdMicroUsd) / 10n ** 18n; // negative → COST_GAS
+          kind = "COST_GAS";
+        }
       } else {
         const minOut = (BigInt(decision.inputs.priceMicroUsd) * amount * BigInt(10_000 - decision.recommendedMaxSlippageBps)) / (100_000_000n * 10_000n);
         const out = await d.hedera.executeDefiAction(agent.hederaAccountId, { kind: "SWAP_HBAR_USDC", params: { amountInTinybars: amount.toString(), minOutMicroUsdc: minOut.toString() } }, { live: true });
@@ -129,7 +146,7 @@ export function fleetRouter(d: FleetDeps): Router {
         kind = delta >= 0n ? "REVENUE_DEFI" : "COST_GAS"; // a realized loss is booked as cost; gas fee itself is not reported by the adapter
       }
       const seqs = [await recordEvent(ctx, makeEvent({ now: now(), epoch, agentId: agent.agentId, kind: "DECISION", amount: 0n, counterparty: "self", txRef: `decision:${txRef}`, reasonHash: decision.reasonHash }))];
-      if (kind) seqs.push(await recordEvent(ctx, makeEvent({ now: now(), epoch, agentId: agent.agentId, kind, amount: delta < 0n ? -delta : delta, counterparty: "saucerswap-v2", txRef, reasonHash: hashOf({ txRef, delta }) })));
+      if (kind) seqs.push(await recordEvent(ctx, makeEvent({ now: now(), epoch, agentId: agent.agentId, kind, amount: delta < 0n ? -delta : delta, counterparty: venue === "uniswap" ? "uniswap-v4" : "saucerswap-v2", txRef, reasonHash: hashOf({ txRef, delta }) })));
       res.json({ executed: true, venue, txRef, realizedDeltaMicroUsd: delta.toString(), hcsSeqs: seqs, decision });
     } catch (e) { fail(res, e); }
   });

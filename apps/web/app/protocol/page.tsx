@@ -69,6 +69,7 @@ const ERRORS: { name: string; when: string; group: string }[] = [
   { name: "VolatilityCircuitBreakerActive(delta, max)", when: "afterSwap: tick moved beyond the anchor window", group: "Breaker" },
   { name: "InvalidBreakerParams()", when: "breaker bounds violated: 1 ≤ ticks ≤ 10,000 · window ≤ 1 day", group: "Breaker" },
   { name: "RenounceDisabled()", when: "renouncing ownership would make pruning impossible forever", group: "Admin" },
+  { name: "InvalidAgent()", when: "owner tries to set a policy for the zero address", group: "Admin" },
 ];
 
 const ENFORCEMENT_FLOW = [
@@ -215,7 +216,7 @@ export default function ProtocolPage() {
             <div className="rounded-lg border border-edge bg-surface">
               <div className="border-b border-edge px-4 py-2.5">
                 <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-muted">
-                  Custom errors · every revert is a verdict · 13 total
+                  Custom errors · every revert is a verdict · 14 total
                 </p>
               </div>
               <ul className="max-h-[640px] divide-y divide-edge overflow-y-auto">
