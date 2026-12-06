@@ -16,6 +16,7 @@ import type {
   StrategyType,
 } from "@/lib/engine/types";
 import { loadRegistry } from "@/lib/server/registry";
+import { ensRecordsFor } from "@/lib/server/ens-records";
 
 /**
  * Fleet store — the web app's backend source of truth. Fully event-sourced:
@@ -371,6 +372,7 @@ export interface DossierDTO {
   marginBps: string;
   stateHash: string;
   events: EventDTO[];
+  ensRecords: string[];
 }
 
 export function getAgentDossierDTO(agentId: string): DossierDTO | null {
@@ -411,6 +413,7 @@ export function getAgentDossierDTO(agentId: string): DossierDTO | null {
     totalCostMicroUsd: snap.totalCostMicroUsd.toString(),
     marginBps: snap.marginBps.toString(),
     stateHash,
+    ensRecords: ensRecordsFor(agent),
     events: events.map(toEventDTO),
   };
 }

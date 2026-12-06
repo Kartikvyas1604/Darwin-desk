@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { SmoothScroll } from "@/components/smooth-scroll";
@@ -58,7 +59,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SmoothScroll>
           <SiteHeader />
           <main className="flex-1">{children}</main>
-          <SiteFooter />
+          <Suspense fallback={<footer className="border-t border-edge bg-base px-4 py-12" />}>
+            <SiteFooter />
+          </Suspense>
         </SmoothScroll>
       </body>
     </html>

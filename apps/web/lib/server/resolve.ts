@@ -1,0 +1,249 @@
+import "server-only";
+import { deskConfigured, deskFetch } from "@/lib/server/desk";
+import { getFleetDTO, getAgentDossierDTO, hydrate, quoteRequirements } from "@/lib/server/store";
+import type { FleetDTO, DossierDTO } from "@/lib/server/store";
+
+/**
+ * Fleet data resolution with one backend: when DESK_SERVER_URL is configured,
+ * every surface proxies the live desk-server (HCS event sourcing, real
+ * x402 settlement, real evolution verdicts). When it is unset, the local
+ * deterministic engine serves zero books and labels itself engine-fallback.
+ */
+
+export type FleetSource = "desk-server" | "engine-fallback";
+
+/** FleetDTO with a widened source label (desk-server | engine-fallback). */
+export interface WebFleetDTO extends Omit<FleetDTO, "source"> {
+  source: FleetSource;
+}
+
+interface DeskAgentIdentity {
+  agentId: string;
+  ensName: string;
+  hederaAccountId: string;
+  evmAddress: string;
+  strategyType: string;
+  status: string;
+  generation: number;
+  maxSwapMicroUsd: string;
+  x402QuotePriceMicroUsd: string;
+  survivalFloorMicroUsd: string;
+}
+
+interface DeskFleetRaw {
+  epoch: number;
+  stateHash: string;
+  agents: Array<{
+    agentId: string;
+    status: string;
+    grossRevenueMicroUsd: string;
+    totalCostMicroUsd: string;
+    netPnlMicroUsd: string;
+    marginBps: string;
+    nextPriceMicroUsd: string;
+    prune: boolean;
+  }>;
+  totals: { grossRevenueMicroUsd: string; totalCostMicroUsd: string; netPnlMicroUsd: string };
+  roster?: DeskAgentIdentity[];
+  stale?: boolean;
+}
+
+interface DeskLedgerRaw {
+  events: Array<{
+    ts: number; epoch: number; agentId: string; kind: string;
+    amountMicroUsd?: string; counterparty?: string; txRef?: string; link?: string;
+  }>;
+}
+
+const mapNetwork = (txRef: string | undefined): "HEDERA_TESTNET" | "SEPOLIA" =>
+  txRef && txRef.startsWith("0x") ? "SEPOLIA" : "HEDERA_TESTNET";
+
+/** Live fleet from the desk-server, shaped into the web FleetDTO. */
+export async function resolveFleet(): Promise<WebFleetDTO> {
+  if (deskConfigured()) {
+    const [fleetRes, ledgerRes] = await Promise.all([
+      deskFetch<DeskFleetRaw>("/api/fleet"),
+      deskFetch<DeskLedgerRaw>("/api/ledger?limit=120"),
+    ]);
+    if (fleetRes.ok && fleetRes.data) {
+      const raw = fleetRes.data;
+      const roster = new Map((raw.roster ?? []).map((a) => [a.agentId, a]));
+      const agents = raw.agents.map((a) => {
+        const id = roster.get(a.agentId);
+        return {
+          agent: {
+            agentId: a.agentId,
+            ensName: id?.ensName ?? `${a.agentId}.darwindesk.eth`,
+            hederaAccountId: id?.hederaAccountId ?? "",
+            evmAddress: id?.evmAddress ?? "",
+            strategyType: (id?.strategyType ?? "SIGNAL_SCOUT") as WebFleetDTO["agents"][number]["agent"]["strategyType"],
+            status: a.status as WebFleetDTO["agents"][number]["agent"]["status"],
+            generation: id?.generation ?? 1,
+            parent: "darwindesk.eth",
+            prunedEpoch: null,
+            spawnedEpoch: 1,
+            maxSwapMicroUsd: id?.maxSwapMicroUsd ?? "0",
+            x402QuotePriceMicroUsd: id?.x402QuotePriceMicroUsd ?? "0",
+            survivalFloorMicroUsd: id?.survivalFloorMicroUsd ?? "-500000",
+          },
+          grossRevenueMicroUsd: a.grossRevenueMicroUsd,
+          totalCostMicroUsd: a.totalCostMicroUsd,
+          netPnlMicroUsd: a.netPnlMicroUsd,
+          marginBps: a.marginBps,
+          nextPriceMicroUsd: a.nextPriceMicroUsd,
+          decisionCount: 0,
+          prune: a.prune,
+        };
+      });
+      const auditTrail = (ledgerRes.data?.events ?? []).map((e) => ({
+        seq: e.ts, // desk ledger has no seq; the timestamp orders the feed
+        ts: e.ts,
+        epoch: e.epoch,
+        agentId: e.agentId,
+        kind: e.kind as WebFleetDTO["auditTrail"][number]["kind"],
+        amountMicroUsd: e.amountMicroUsd ?? "0",
+        counterparty: e.counterparty ?? "self",
+        txRef: e.txRef ?? "",
+        txNetwork: mapNetwork(e.txRef),
+        note: e.link ?? "",
+      })) as WebFleetDTO["auditTrail"];
+      return {
+        epoch: raw.epoch,
+        stateHash: raw.stateHash,
+        source: "desk-server",
+        topicId: null,
+        mirrorConfigured: true,
+        agents,
+        totals: raw.totals,
+        externalRevenueMicroUsd: "0", // desk-server owns external-revenue accounting via HCS replay
+        auditTrail,
+      };
+    }
+  }
+  // Fallback: local deterministic engine (labeled, never fabricated as live).
+  await hydrate();
+  const dto = getFleetDTO();
+  return { ...dto, source: "engine-fallback" };
+}
+
+export interface WebDossierDTO extends DossierDTO {
+  source: FleetSource;
+  ens: {
+    status: string;
+    resolver?: string;
+    subregistry?: string;
+    records?: Array<{ key: string; value: string }>;
+    message?: string;
+  } | null;
+}
+
+/** Dossier from the desk-server (fleet + live ENSv2 registry resolution). */
+export async function resolveDossier(agentId: string): Promise<WebDossierDTO | null> {
+  if (deskConfigured()) {
+    const [fleetRes, ensRes, ledgerRes] = await Promise.all([
+      deskFetch<DeskFleetRaw>("/api/fleet"),
+      deskFetch<{ ensName?: string; evmAddress?: string | null; agentContext?: string | null; mcpEndpoint?: string | null; a2aEndpoint?: string | null; agentRegistration?: string | null }>(
+        `/api/ens/resolve/${agentId}.darwindesk.eth`,
+      ),
+      deskFetch<DeskLedgerRaw>("/api/ledger?limit=200"),
+    ]);
+    if (fleetRes.ok && fleetRes.data) {
+      const raw = fleetRes.data;
+      const identity = (raw.roster ?? []).find((a) => a.agentId === agentId);
+      if (!identity && !raw.agents.some((a) => a.agentId === agentId)) return null;
+      const snap = raw.agents.find((a) => a.agentId === agentId);
+      const ensData = ensRes.ok ? ensRes.data : null;
+      const records = [
+        ensData?.agentRegistration ? `agent-registration (ENSIP-25) = "${ensData.agentRegistration}"` : null,
+        ensData?.agentContext ? `agent-context (ENSIP-26) = "${ensData.agentContext}"` : null,
+        ensData?.mcpEndpoint ? `agent-endpoint[mcp] (ENSIP-26) = "${ensData.mcpEndpoint}"` : null,
+        ensData?.a2aEndpoint ? `agent-endpoint[a2a] (ENSIP-26) = "${ensData.a2aEndpoint}"` : null,
+      ].filter((r): r is string => r !== null);
+      return {
+        agent: {
+          agentId,
+          ensName: identity?.ensName ?? `${agentId}.darwindesk.eth`,
+          hederaAccountId: identity?.hederaAccountId ?? "",
+          evmAddress: identity?.evmAddress ?? ensData?.evmAddress ?? "",
+          strategyType: (identity?.strategyType ?? "SIGNAL_SCOUT") as WebDossierDTO["agent"]["strategyType"],
+          status: (snap?.status ?? identity?.status ?? "ACTIVE") as WebDossierDTO["agent"]["status"],
+          generation: identity?.generation ?? 1,
+          parent: "darwindesk.eth",
+          prunedEpoch: null,
+          spawnedEpoch: 1,
+          maxSwapMicroUsd: identity?.maxSwapMicroUsd ?? "0",
+          x402QuotePriceMicroUsd: identity?.x402QuotePriceMicroUsd ?? "0",
+          survivalFloorMicroUsd: identity?.survivalFloorMicroUsd ?? "-500000",
+        },
+        epoch: raw.epoch,
+        netPnlMicroUsd: snap?.netPnlMicroUsd ?? "0",
+        grossRevenueMicroUsd: snap?.grossRevenueMicroUsd ?? "0",
+        totalCostMicroUsd: snap?.totalCostMicroUsd ?? "0",
+        marginBps: snap?.marginBps ?? "-10000",
+        stateHash: raw.stateHash,
+        ensRecords: records.length > 0 ? records : (ensData ? ["No text records set yet — records land here when the operator writes them."] : []),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        events: (ledgerRes.data?.events ?? [])
+          .filter((e) => e.agentId === agentId)
+          .map((e) => ({
+            seq: e.ts,
+            ts: e.ts,
+            epoch: e.epoch,
+            agentId: e.agentId,
+            kind: e.kind as WebFleetDTO["auditTrail"][number]["kind"],
+            amountMicroUsd: e.amountMicroUsd ?? "0",
+            counterparty: e.counterparty ?? "self",
+            txRef: e.txRef ?? "",
+            txNetwork: mapNetwork(e.txRef),
+            note: e.link ?? "",
+          })),
+        source: "desk-server",
+        ens: ensRes.ok && ensRes.data
+          ? { status: "resolved", records: [] }
+          : { status: ensRes.status === 503 ? "error" : "not-registered", message: ensRes.error ?? undefined },
+      };
+    }
+  }
+  await hydrate();
+  const dto = getAgentDossierDTO(agentId);
+  return dto ? { ...dto, source: "engine-fallback", ens: null } : null;
+}
+
+/** x402 quote proxy — passes the desk-server's real HTTP 402 through. */
+export async function resolveQuote(agentId: string): Promise<{
+  status: number;
+  body: unknown;
+} | null> {
+  if (deskConfigured()) {
+    const res = await deskFetch<unknown>(`/api/x402/risk-quote/${agentId}`);
+    if (res.status !== 0) return { status: res.status, body: res.data ?? { error: res.error } };
+  }
+  const reqs = quoteRequirements(agentId);
+  if (!reqs) return null;
+  return {
+    status: 402,
+    body: {
+      x402Version: 2,
+      error: reqs.error,
+      resource: { url: `/api/agents/${agentId}/quote`, description: "DarwinDesk risk quote", mimeType: "application/json" },
+      accepts: reqs.accepts,
+      note: "Local fallback — configure DESK_SERVER_URL to settle via the live desk-server.",
+    },
+  };
+}
+
+/** Evolution verdict proxy — admin key passes through to the desk-server. */
+export async function runEvolution(adminKey: string | null, live: boolean): Promise<{
+  status: number;
+  body: unknown;
+} | null> {
+  if (deskConfigured()) {
+    const res = await deskFetch<unknown>("/api/evolution/run", {
+      method: "POST",
+      body: { live },
+      adminKey,
+    });
+    return { status: res.status, body: res.data ?? { ok: false, error: res.error } };
+  }
+  return null;
+}
