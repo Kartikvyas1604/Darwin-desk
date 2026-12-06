@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import {
   AccountCreateTransaction, Client, ContractExecuteTransaction, ContractId, Hbar, PrivateKey,
-  TopicMessageSubmitTransaction, TransferTransaction,
+  TokenAssociateTransaction, TopicMessageSubmitTransaction, TransferTransaction,
 } from "@hashgraph/sdk";
 import { decodeFunctionResult, encodeFunctionData, parseAbi } from "viem";
 import type { DefiAction, HcsLedgerEvent, IHederaAdapter } from "../shared.ts";
@@ -262,6 +262,16 @@ export class HederaAdapter implements DeskHederaAdapter {
     } finally { client.close(); }
   }
 
+  /** Associates the token with the agent account once (own key signs); no-op if already associated. */
+  private async ensureAssociated(accountId: string, tokenId: string): Promise<void> {
+    const r = await this.withRetry("token association check", (signal) =>
+      this.http(`${this.o.mirrorUrl.replace(/\/$/, "")}/accounts/${accountId}/tokens?token.id=${tokenId}`, { signal }));
+    if (r.status === 200 && r.json?.tokens?.length) return;
+    const client = this.client({ id: accountId, key: this.keyFor(accountId) });
+    try { await (await new TokenAssociateTransaction().setAccountId(accountId).setTokenIds([tokenId]).execute(client)).getReceipt(client); }
+    finally { client.close(); }
+  }
+
   /** kind SWAP_HBAR_USDC, params {amountInTinybars, minOutMicroUsdc}. UNVERIFIED on chain (see HEDERA_NOTES.md section 2). */
   async executeDefiAction(agentAccountId: string, action: DefiAction, opts?: CallOpts) {
     this.live("executeDefiAction", opts);
@@ -270,6 +280,7 @@ export class HederaAdapter implements DeskHederaAdapter {
     const amountIn = BigInt(action.params.amountInTinybars);
     const minOut = BigInt(action.params.minOutMicroUsdc);
     if (minOut <= 0n) throw new Error("minOutMicroUsdc must be > 0");
+    await this.ensureAssociated(agentAccountId, SAUCER_TESTNET.usdc); // the router pays USDC out only to an associated account
     const price = await this.hbarPrice();
     const swap = encodeFunctionData({ abi: routerAbi, functionName: "exactInputSingle", args: [{
       tokenIn: toEvm(SAUCER_TESTNET.whbar), tokenOut: toEvm(SAUCER_TESTNET.usdc), fee: SAUCER_TESTNET.fee,
