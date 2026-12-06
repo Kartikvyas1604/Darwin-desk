@@ -111,7 +111,10 @@ test("real adapter: timeout is retried exactly once with backoff, then UpstreamE
   const hedera = new HederaAdapter({ network: "testnet", mirrorUrl: "http://m/api/v1", facilitatorUrl: "http://f", asset: "USDC", fetchImpl: FakeHangingFetch,
     timeoutMs: 20, backoffMs: 5, env: { LIVE_MODE: "yes" } });
   const t0 = Date.now();
-  await assert.rejects(() => hedera.verifyX402(Buffer.from(JSON.stringify({ x402Version: 2, payload: { transaction: "x" }, accepted: {} })).toString("base64"), 20_000n, "0.0.1", { live: true }), UpstreamError);
+  const keepAlive = setTimeout(() => {}, 5_000); // AbortSignal.timeout is unref'd; on Node 22 the loop would exit with the fake fetch pending
+  try {
+    await assert.rejects(() => hedera.verifyX402(Buffer.from(JSON.stringify({ x402Version: 2, payload: { transaction: "x" }, accepted: {} })).toString("base64"), 20_000n, "0.0.1", { live: true }), UpstreamError);
+  } finally { clearTimeout(keepAlive); }
   assert.equal(calls, 2);
   assert.ok(Date.now() - t0 >= 25);
 });
