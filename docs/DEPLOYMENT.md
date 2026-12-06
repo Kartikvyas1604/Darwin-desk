@@ -25,6 +25,8 @@ in the UI and the function-status page.
 
 ## Going live, step by step
 
+0. **Deploy the web app** — from the repository root: `vercel login` (one-time device code), then `vercel link` and `vercel deploy --prod`. In the Vercel dashboard set **Root Directory = `apps/web`** and add the environment variables below.
+
 1. **Fleet registry** — replace `apps/web/fleet.config.json` (or set `FLEET_AGENTS_JSON`) with your
    declared agents: identity, Hedera account, EVM address, strategy, caps and survival
    floor. The registry is validated at load; invalid entries fail fast with the reason.
