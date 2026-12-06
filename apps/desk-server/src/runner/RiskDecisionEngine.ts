@@ -38,14 +38,20 @@ export class SaucerSwapMirrorPriceFeed implements PriceFeed {
     const data = encodeFunctionData({ abi: quoterAbi, functionName: "quoteExactInputSingle", args: [{
       tokenIn: toEvm(SAUCER_TESTNET.whbar), tokenOut: toEvm(SAUCER_TESTNET.usdc), amountIn, fee: SAUCER_TESTNET.fee, sqrtPriceLimitX96: 0n }] });
     let j: any;
-    try {
-      const res = await this.fetchImpl(`${this.mirrorUrl}/contracts/call`, {
-        method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(10_000),
-        body: JSON.stringify({ block: "latest", to: toEvm(QUOTER_TESTNET), data, gas: 15_000_000 }),
-      });
-      j = await res.json();
-      if (!res.ok || !j.result) throw new Error(`HTTP ${res.status}`);
-    } catch (e) { throw new UpstreamError(`price feed: ${(e as Error).message}`); }
+    let lastErr = "";
+    for (let attempt = 0; attempt < 3; attempt++) { // the public mirror node returns the odd 503; two retries before failing the request
+      if (attempt > 0) await new Promise((r) => setTimeout(r, 1_000 * attempt));
+      try {
+        const res = await this.fetchImpl(`${this.mirrorUrl}/contracts/call`, {
+          method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(10_000),
+          body: JSON.stringify({ block: "latest", to: toEvm(QUOTER_TESTNET), data, gas: 15_000_000 }),
+        });
+        j = await res.json();
+        if (!res.ok || !j.result) throw new Error(`HTTP ${res.status}`);
+        break;
+      } catch (e) { lastErr = (e as Error).message; j = undefined; }
+    }
+    if (!j) throw new UpstreamError(`price feed: ${lastErr}`);
     return decodeFunctionResult({ abi: quoterAbi, functionName: "quoteExactInputSingle", data: j.result })[0];
   }
   async getQuote(pair: string): Promise<PriceQuote> {
