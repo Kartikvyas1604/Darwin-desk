@@ -12,7 +12,7 @@ export class GeminiExplainer implements DecisionExplainer {
   private readonly o: { apiKey: string; model: string; baseUrl: string; timeoutMs: number; fetchImpl: typeof fetch };
   private readonly cache = new Map<string, { at: number; v: LlmRationale }>();
   constructor(o: { apiKey: string; model?: string; baseUrl?: string; timeoutMs?: number; fetchImpl?: typeof fetch }) {
-    this.o = { model: "gemini-flash-latest", baseUrl: "https://generativelanguage.googleapis.com/v1beta", timeoutMs: 8_000, fetchImpl: fetch, ...stripUndefined(o) };
+    this.o = { model: "gemini-3.5-flash-lite", baseUrl: "https://generativelanguage.googleapis.com/v1beta", timeoutMs: 12_000, fetchImpl: fetch, ...stripUndefined(o) };
   }
   async explain(d: Omit<RiskDecision, "reasonHash" | "llm">): Promise<LlmRationale | null> {
     const key = JSON.stringify([d.pair, d.riskScore, d.recommendedMaxSlippageBps, d.liquidationRisk, d.inputs.priceMicroUsd, d.inputs.probeImpactBps]);
@@ -24,10 +24,12 @@ export class GeminiExplainer implements DecisionExplainer {
       `Write at most two sentences explaining, from these numbers only, why this slippage cap and risk level fit. ` +
       `Do not give new numbers, do not give financial advice, no markdown.`;
     try {
-      const res = await this.o.fetchImpl(`${this.o.baseUrl}/models/${this.o.model}:generateContent`, {
+      const call = () => this.o.fetchImpl(`${this.o.baseUrl}/models/${this.o.model}:generateContent`, {
         method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": this.o.apiKey }, signal: AbortSignal.timeout(this.o.timeoutMs),
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0, maxOutputTokens: 200 } }),
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0, maxOutputTokens: 400 } }),
       });
+      let res = await call();
+      if (res.status === 503 || res.status === 429) { await new Promise((r) => setTimeout(r, 1_000)); res = await call(); } // overloaded: one retry
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const j: any = await res.json();
       const text = String((j?.candidates?.[0]?.content?.parts ?? []).map((p: any) => p?.text ?? "").join("")).trim().slice(0, 500);

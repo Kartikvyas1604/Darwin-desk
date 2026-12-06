@@ -34,3 +34,11 @@ test("llm: same inputs are served from cache (one API call)", async () => {
   await e.decide("HBAR-USDC"); await e.decide("HBAR-USDC");
   assert.equal(n, 1);
 });
+
+test("llm: one retry on 503 then success", async () => {
+  let n = 0;
+  const f = (async () => (++n === 1 ? new Response("busy", { status: 503 }) : ok("fine")("", {}))) as unknown as typeof fetch;
+  const d = await new RiskDecisionEngine(feed, new GeminiExplainer({ apiKey: "k", fetchImpl: f })).decide("HBAR-USDC");
+  assert.equal(n, 2);
+  assert.equal(d.llm?.text, "fine");
+});
