@@ -9,7 +9,7 @@ import type { X402Deps } from "./routes/x402Signals.ts";
 export function createApp(o: { fleet: FleetDeps; x402: X402Deps; corsOrigin?: string; rateLimitPerMin?: number }) {
   const app = express();
   app.disable("x-powered-by");
-  app.set("trust proxy", false);
+  app.set("trust proxy", "loopback"); // Caddy on 127.0.0.1 forwards the client IP; any other peer cannot spoof X-Forwarded-For
   app.use(cors({ origin: o.corsOrigin ? o.corsOrigin.split(",").map((s) => s.trim()) : false }));
   app.use(rateLimit({ windowMs: 60_000, limit: o.rateLimitPerMin ?? 60, standardHeaders: true, legacyHeaders: false }));
   app.use(express.json({ limit: "10kb" }));
