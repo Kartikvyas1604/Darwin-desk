@@ -48,7 +48,7 @@ function main() {
   const hedera = new HederaAdapter({
     network: base.HEDERA_NETWORK, mirrorUrl: base.HEDERA_MIRROR_URL, facilitatorUrl: live?.BLOCKY402_FACILITATOR_URL, asset: base.X402_ASSET,
     operator: live ? { id: live.HEDERA_OPERATOR_ID, key: live.HEDERA_OPERATOR_KEY } : undefined,
-    agentKey: keyOfAccount, newAgentKey: () => opt.HEDERA_NEW_KEY,
+    agentKey: keyOfAccount,
     hbarPriceMicroUsd: async () => (await feed.getQuote("HBAR-USDC")).priceMicroUsd,
   });
 
@@ -59,7 +59,8 @@ function main() {
     publicClient: publicClient as any, walletClient: desk ? wallet(desk) : undefined, account: desk?.address,
     walletClientFor: (a) => wallet(a as any),
     addresses: { universalResolver: base.ENS_UNIVERSAL_RESOLVER as `0x${string}`, entryPoint: base.ENS_ENTRY_POINT as `0x${string}`,
-      resolver: (opt.ENS_PERMISSIONED_RESOLVER ?? base.ENS_PUBLIC_RESOLVER) as `0x${string}` },
+      resolver: (opt.ENS_PERMISSIONED_RESOLVER ?? base.ENS_PUBLIC_RESOLVER) as `0x${string}`,
+      ethRegistry: (process.env.ENS_ETH_REGISTRY ?? "0x67b728a792e789a8978b30cf1b3b641f19354b43") as `0x${string}` },
     resolverKind: opt.ENS_PERMISSIONED_RESOLVER ? "permissioned" : "public",
     dryRun: !cfg.liveMode, sendTransactions: cfg.liveMode,
   });
@@ -76,6 +77,7 @@ function main() {
   const evolution = new EvolutionController({
     db, hedera, hook, ens, topicId: base.HEDERA_HCS_TOPIC_ID, treasuryId: live?.HEDERA_TREASURY_ID ?? "", parentEns: base.ENS_PARENT_NAME,
     builderWallets: base.BUILDER_WALLETS, ensOwnerKey: (live?.DESK_PRIVATE_KEY ?? "0x") as `0x${string}`, spawnInitialTinybars: opt.SPAWN_INITIAL_TINYBARS,
+    registerAgentKey: (agentId, keyHex) => hedera.registerAgentKey(agentId, keyHex),
   });
   const app = createApp({
     corsOrigin: opt.CORS_ORIGIN,

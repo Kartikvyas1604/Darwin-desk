@@ -55,7 +55,7 @@ export interface EnsV2AdapterOptions {
   account?: Address;
   /** Builds a wallet client for an arbitrary signer (setAgentRecords). Required only when broadcasting. */
   walletClientFor?: (account: Account) => WalletClient;
-  addresses: { universalResolver: Address; entryPoint: Address; resolver: Address };
+  addresses: { universalResolver: Address; entryPoint: Address; resolver: Address; /** Direct-registry resolution (verified working); enables registry-path resolve when set. */ ethRegistry?: Address };
   /** "public" = PublicResolverV2 (approve), "permissioned" = PermissionedResolver (authorizeTextRoles). */
   resolverKind: "public" | "permissioned";
   /** Default true: only simulate and return calldata. */
@@ -114,6 +114,13 @@ export class EnsV2Adapter implements IEnsAdapter {
     const wallet = params.wallet ?? this.o.walletClient;
     if (!wallet) throw new Error("walletClient required to broadcast");
     const txHash = await wallet.writeContract((sim as any).request);
+    // Await the receipt so callers never race (e.g. clear-records then
+    // unregister, or mint then grant-roles) against an unconfirmed tx.
+    // Clients without waitForTransactionReceipt (test mocks) skip this.
+    if (typeof (this.o.publicClient as any).waitForTransactionReceipt === "function") {
+      const receipt = await (this.o.publicClient as any).waitForTransactionReceipt({ hash: txHash });
+      if (receipt?.status && receipt.status !== "success") throw new Error(`ens write reverted on chain: ${txHash}`);
+    }
     return { txHash, dryRun: false, to: params.to, data };
   }
 
@@ -175,6 +182,15 @@ export class EnsV2Adapter implements IEnsAdapter {
   }
 
   async resolveAgentProfile(ensName: string): Promise<ResolvedEnsAgentProfile> {
+    // Preferred path when ethRegistry is configured: resolve along the
+    // registry chain directly — ETHRegistry(parent) -> subregistry ->
+    // getResolver(label) -> resolver.text/addr(node, key). viem's
+    // getEnsText/getEnsAddress through the ENSv2 entry point returned empty
+    // for these names (verified 2026-12-06, see apps/web/lib/server/ens.ts),
+    // so live deployments must set ethRegistry.
+    if (this.o.addresses.ethRegistry) {
+      return this.resolveViaRegistry(ensName, this.o.addresses.ethRegistry);
+    }
     const universalResolverAddress = this.o.addresses.entryPoint;
     const text = (key: string): Promise<string | null> =>
       this.o.publicClient.getEnsText({ name: ensName, key, universalResolverAddress });
@@ -182,6 +198,40 @@ export class EnsV2Adapter implements IEnsAdapter {
       ? ensip25Key(this.o.agentRegistryErc7930, splitName(ensName).label) : null;
     const [evmAddress, agentRegistration, agentContext, mcpEndpoint, a2aEndpoint] = await Promise.all([
       this.o.publicClient.getEnsAddress({ name: ensName, universalResolverAddress }),
+      regKey ? text(regKey) : Promise.resolve(null),
+      text("agent-context"), text("agent-endpoint[mcp]"), text("agent-endpoint[a2a]"),
+    ]);
+    return { ensName, evmAddress, agentRegistration, agentContext, mcpEndpoint, a2aEndpoint };
+  }
+
+  /** Registry-path resolution (verified working against the Sepolia ENSv2 devnet). */
+  private async resolveViaRegistry(ensName: string, ethRegistry: Address): Promise<ResolvedEnsAgentProfile> {
+    const { label, parent } = splitName(ensName);
+    const subregistry = await this.o.publicClient.readContract({
+      address: ethRegistry, abi: parseAbi(["function getSubregistry(string label) view returns (address)"]),
+      functionName: "getSubregistry", args: [parent],
+    });
+    if (subregistry === zeroAddress) throw new Error(`${ensName}: parent ${parent} has no subregistry`);
+    const resolver = await this.o.publicClient.readContract({
+      address: subregistry, abi: parseAbi(["function getResolver(string label) view returns (address)"]),
+      functionName: "getResolver", args: [label],
+    });
+    if (resolver === zeroAddress) throw new Error(`${ensName}: not registered`);
+    const node = namehash(ensName);
+    const text = (key: string): Promise<string | null> =>
+      this.o.publicClient.readContract({
+        address: resolver, abi: parseAbi(["function text(bytes32 node, string key) view returns (string)"]),
+        functionName: "text", args: [node, key],
+      }).then((v) => (v === "" ? null : v));
+    const addr = (): Promise<string | null> =>
+      this.o.publicClient.readContract({
+        address: resolver, abi: parseAbi(["function addr(bytes32 node) view returns (address)"]),
+        functionName: "addr", args: [node],
+      }).then((v) => (v === zeroAddress ? null : v));
+    const regKey = this.o.agentRegistryErc7930
+      ? ensip25Key(this.o.agentRegistryErc7930, label) : null;
+    const [evmAddress, agentRegistration, agentContext, mcpEndpoint, a2aEndpoint] = await Promise.all([
+      addr(),
       regKey ? text(regKey) : Promise.resolve(null),
       text("agent-context"), text("agent-endpoint[mcp]"), text("agent-endpoint[a2a]"),
     ]);

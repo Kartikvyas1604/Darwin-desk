@@ -20,6 +20,8 @@ export interface EvolutionDeps {
   /** Desk key that owns the ENS names (clears records before prune). From env only. */
   ensOwnerKey: `0x${string}`;
   spawnInitialTinybars: bigint;
+  /** Registers a freshly spawned agent's signing key (in-memory, per process). Optional: tests may omit. */
+  registerAgentKey?: (agentId: string, keyHex: string) => void;
   now?: () => number;
 }
 export interface EvolutionResult {
@@ -70,6 +72,14 @@ export class EvolutionController {
     const { snapshot, stateHash } = computeFleetSnapshot({
       events, agents, epoch, builderWallets: d.builderWallets, billingCycles: this.billingCycles(events, agents, epoch),
     });
+    // Persist the engine's adaptive quote prices (spec §5.3): the computed
+    // nextPriceMicroUsd becomes the agent's stored price for the next epoch.
+    for (const a of snapshot.agents) {
+      const cur = agents.find((x) => x.agentId === a.agentId);
+      if (cur && a.nextPriceMicroUsd !== cur.x402QuotePriceMicroUsd) {
+        d.db.updateAgentQuotePrice(a.agentId, a.nextPriceMicroUsd);
+      }
+    }
     const prunes = snapshot.agents.filter((a) => a.prune);
     const result: EvolutionResult = {
       dryRun: !opts.live, epoch, stateHash, plannedPrunes: prunes.map((a) => a.agentId), plannedSpawn: snapshot.spawn,
@@ -123,6 +133,7 @@ export class EvolutionController {
     let step = "hedera.createAgentAccount";
     try {
       const acct = await d.hedera.createAgentAccount(d.spawnInitialTinybars, { live: true });
+      d.registerAgentKey?.(childId, acct.keyHex); // child can sweep/defi-tick immediately
       step = "ens.mintSubname";
       const mint = real(step, await d.ens.mintSubname(d.parentEns, childId, acct.evmAddress));
       step = "ens.grantRecordEditRole";
