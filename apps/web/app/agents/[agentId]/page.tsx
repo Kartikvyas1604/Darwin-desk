@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Section } from "@/components/ui/section";
 import { AgentDossier } from "@/components/agents/agent-dossier";
 import { getAgentDossierDTO, hydrate } from "@/lib/server/store";
+import { resolveAgentEns } from "@/lib/server/ens";
 
 export function generateStaticParams() {
   // Known roster names; unknown names resolve at request time and 404.
@@ -36,10 +37,11 @@ export default async function AgentPage({ params }: PageProps<"/agents/[agentId]
   await hydrate();
   const dossier = getAgentDossierDTO(agentId);
   if (!dossier) notFound();
+  const ens = await resolveAgentEns(dossier.agent.ensName);
 
   return (
     <Section className="pt-12 md:pt-16">
-      <AgentDossier dossier={dossier} />
+      <AgentDossier dossier={dossier} ens={ens} />
     </Section>
   );
 }

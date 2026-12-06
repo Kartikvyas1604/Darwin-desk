@@ -106,6 +106,6 @@ npm i --no-save --force @nomicfoundation/edr-win32-x64-msvc@0.26.0 @nomicfoundat
 ## Not done
 
 - Fuzz and invariant tests for I2 and I3
-- Etherscan source verification
+- Blockscout source verification (Etherscan and Sourcify are done; Blockscout rate-limited the request)
 
 Hedera/x402, ENS and the backend live outside this folder; their status is in the [root README](../README.md).

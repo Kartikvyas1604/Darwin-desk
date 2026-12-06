@@ -56,7 +56,7 @@ Everything below can be checked on a block explorer or against the public API. N
 
 | Piece | Evidence |
 |---|---|
-| Uniswap v4 `AgentGuardHook` (Sepolia) | [`0x3c97…40C0`](https://sepolia.etherscan.io/address/0x3c97Eb5260c84bcaE81C2fAbc661D32668cA40C0), one [allowed swap](https://sepolia.etherscan.io/tx/0xa79691930b95c69b5b67a7ad3bb3b03072efed8a89fa2ac3e5076e3d82d78448) and one [over-cap swap that reverted](https://sepolia.etherscan.io/tx/0xfcb8722133dc071b1948d198a8d347f6d666c50bf515b8eea04a87b3008d350a). Details in [apps/contracts/README.md](apps/contracts/README.md). |
+| Uniswap v4 `AgentGuardHook` (Sepolia) | [`0x3c97…40C0`](https://sepolia.etherscan.io/address/0x3c97Eb5260c84bcaE81C2fAbc661D32668cA40C0#code) (source verified on Etherscan and Sourcify), one [allowed swap](https://sepolia.etherscan.io/tx/0xa79691930b95c69b5b67a7ad3bb3b03072efed8a89fa2ac3e5076e3d82d78448) and one [over-cap swap that reverted](https://sepolia.etherscan.io/tx/0xfcb8722133dc071b1948d198a8d347f6d666c50bf515b8eea04a87b3008d350a). Details in [apps/contracts/README.md](apps/contracts/README.md). |
 | x402 seller (Hedera testnet) | `https://3-24-235-116.sslip.io/api/x402/risk-quote/guard-01` answers HTTP 402 to an unpaid call. The risk score comes from a live SaucerSwap price-impact quote read through the mirror node. Fleet state: `/api/fleet`. Code: [apps/desk-server](apps/desk-server). |
 | HCS ledger | Topic `0.0.11744303`. Event #2 is one self-funded smoke test from our own buyer wallet (`0.0.11747379`). The engine excludes it, so counted revenue is still 0. |
 | ENS (Sepolia) | `darwindesk.eth` registered ([tx](https://sepolia.etherscan.io/tx/0xec48625108726516c5f952a88d90aed0d8c99d55a6a725f88a3ff7e9a0cf7356)). Subnames minted: [guard-01](https://sepolia.etherscan.io/tx/0x7641978cb80e4f1ae9cd270d49c4cf473c18901daeaf3fc668c2102b24feff7f), [maker-02](https://sepolia.etherscan.io/tx/0xba57f94265a94f9921812c85b3753c30077a1cc8e1f5e2ec5386cf546ae6028f), [scout-03](https://sepolia.etherscan.io/tx/0x0cab879eccdd4e790c40dbda6ca22a123dad574ecb1d5b59f182d444555a8cbf). Each has an `agent-context` text record. |
@@ -76,6 +76,7 @@ The Next.js app in `apps/web` serves `/floor` (fleet, ledger, guardrail), `/agen
 - **Signed authorizations are not bound to the payer.** A copied `hookData` can be submitted by anyone through the trusted router. It can only execute the signed parameters, and the nonce is single-use.
 - **No human audit.** The hook was reviewed by AI agents only. See [AI_USE.md](AI_USE.md).
 - **Web epoch trigger.** `POST /api/evolution/run` in the web app runs in server memory and writes nothing onchain. The on-chain prune path lives in `apps/desk-server`.
+- **ENS read path.** The agent pages read ENS records straight from the ENSv2 registries (registry, then resolver, then `text`). viem's `getEnsText` through the ENSv2 entry point returned empty for these names when we tried it, so wallets and tools that rely on it may not see the records yet.
 - Testnet only. Do not use with real funds.
 
 ## Under the hood

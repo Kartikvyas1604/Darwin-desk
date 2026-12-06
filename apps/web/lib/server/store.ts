@@ -370,25 +370,7 @@ export interface DossierDTO {
   totalCostMicroUsd: string;
   marginBps: string;
   stateHash: string;
-  ensRecords: string[];
   events: EventDTO[];
-}
-
-export function ensRecordsFor(agent: {
-  agentId: string;
-  ensName: string;
-  evmAddress: string;
-  strategyType: string;
-  generation: number;
-  x402QuotePriceMicroUsd: bigint;
-}) {
-  const priceUsd = Number(agent.x402QuotePriceMicroUsd) / 1_000_000;
-  return [
-    `agent-registration[erc7930:interops][${agent.agentId}] = "1"`,
-    `agent-context = "strategy:${agent.strategyType.toLowerCase()};gen:${agent.generation}"`,
-    `agent-endpoint[mcp] = "https://mcp.darwindesk.example/${agent.agentId}"`,
-    `x402-price = "$${priceUsd}"; asset = "HBAR"`,
-  ];
 }
 
 export function getAgentDossierDTO(agentId: string): DossierDTO | null {
@@ -429,7 +411,6 @@ export function getAgentDossierDTO(agentId: string): DossierDTO | null {
     totalCostMicroUsd: snap.totalCostMicroUsd.toString(),
     marginBps: snap.marginBps.toString(),
     stateHash,
-    ensRecords: ensRecordsFor(agent),
     events: events.map(toEventDTO),
   };
 }
