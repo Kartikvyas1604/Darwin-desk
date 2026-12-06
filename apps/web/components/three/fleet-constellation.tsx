@@ -36,7 +36,6 @@ const ACTIVE_NODES: NodeSpec[] = [
   { angle: 0.0, radius: 2.3, y: 0.12, color: PHOSPHOR, size: 0.16, pulse: false }, // guard-01
   { angle: 1.35, radius: 2.48, y: -0.08, color: PHOSPHOR, size: 0.14, pulse: false }, // maker-02
   { angle: 2.6, radius: 2.12, y: 0.25, color: PHOSPHOR, size: 0.12, pulse: true }, // scout-03
-  { angle: 4.1, radius: 2.4, y: 0.02, color: PHOSPHOR, size: 0.13, pulse: true }, // guard-04 (gen 2)
 ];
 
 function usePointerParallax(strength: number) {

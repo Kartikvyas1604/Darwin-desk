@@ -17,6 +17,8 @@ jobs:
       - run: npm ci
       - name: Type check + lint (turbo)
         run: npx turbo run typecheck lint
+      - name: Unit tests (engine + desk-server)
+        run: npx turbo run test --filter=!@darwin-desk/contracts
       - name: Honest-claims gate
         run: "! grep -rnEi \"(guaranteed profit|risk-free|tamper-proof|fully audited|zero hallucination|100% safe)\" apps/web/app/ apps/web/components/ apps/web/lib/ apps/web/hooks/ README.md"
       - name: Production build (turbo)

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { FleetGrid } from "@/components/agents/fleet-grid";
 import { Badge } from "@/components/ui/badge";
-import { getFleetDTO } from "@/lib/server/store";
+import { getFleetDTO, hydrate } from "@/lib/server/store";
 
 export const metadata: Metadata = {
   title: "Fleet Directory",
@@ -10,7 +10,8 @@ export const metadata: Metadata = {
     "Every agent in the DarwinDesk fleet — strategy, live P&L, margin, generation and ENSv2 identity.",
 };
 
-export default function AgentsPage() {
+export default async function AgentsPage() {
+  await hydrate();
   const fleet = getFleetDTO();
   const active = fleet.agents.filter((s) => s.agent.status === "ACTIVE");
   const pruned = fleet.agents.filter((s) => s.agent.status === "PRUNED");

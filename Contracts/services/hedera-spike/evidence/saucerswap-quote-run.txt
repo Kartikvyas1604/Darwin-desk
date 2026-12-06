@@ -1,9 +1,0 @@
-WHBAR/0.0.5449 fee 500: no pool
-WHBAR/0.0.5449 fee 1500: no pool
-WHBAR/0.0.5449 fee 3000: pool 0x914B98992d7eD602D1f5d9084ECe8160Fc0e741a
-  quote 1 HBAR -> 2017762 (USDC base units, 6 dec)
-WHBAR/0.0.5449 fee 10000: no pool
-WHBAR/0.0.429274 fee 500: no pool
-WHBAR/0.0.429274 fee 1500: no pool
-WHBAR/0.0.429274 fee 3000: no pool
-WHBAR/0.0.429274 fee 10000: no pool

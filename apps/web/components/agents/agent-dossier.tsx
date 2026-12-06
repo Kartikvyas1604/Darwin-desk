@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, Copy, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/cn";
+import type { EnsLookup } from "@/lib/ens-types";
 import { Badge, NetworkBadge, StatusBadge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
 import { CtaLink } from "@/components/ui/cta";
@@ -23,8 +24,14 @@ import {
 const STATE_MACHINE = ["SPAWNED", "ACTIVE", "PAUSED", "PRUNED"] as const;
 
 /** Agent dossier — identity, epoch P&L, ENSv2 records, lifecycle, decision trace. */
-export function AgentDossier({ dossier }: { dossier: DossierDTO }) {
+export function AgentDossier({ dossier, ens }: { dossier: DossierDTO; ens: EnsLookup }) {
   const { agent, epoch } = dossier;
+  const ensRows =
+    ens.status === "resolved"
+      ? [`resolver = ${ens.resolver}`, ...ens.records.map((r) => `${r.key} = "${r.value}"`)]
+      : ens.status === "not-registered"
+        ? ["not registered: this name does not resolve on Sepolia"]
+        : [`lookup failed: ${ens.message}`];
   const pruned = agent.status === "PRUNED";
   const netPnl = BigInt(dossier.netPnlMicroUsd);
   const belowFloor = netPnl < BigInt(agent.survivalFloorMicroUsd);
@@ -122,9 +129,9 @@ export function AgentDossier({ dossier }: { dossier: DossierDTO }) {
         </Reveal>
 
         <Reveal delay={0.1}>
-          <Panel kicker="ENSv2 records" title="ENSIP-25 · 26 · 31" actions={<NetworkBadge network="SEPOLIA" />}>
+          <Panel kicker="ENSv2 records · read live from Sepolia" title="ENSIP-26 text records" actions={<NetworkBadge network="SEPOLIA" />}>
             <ul className="flex flex-col gap-2.5 p-4">
-              {dossier.ensRecords.map((rec) => (
+              {ensRows.map((rec) => (
                 <li
                   key={rec}
                   className="flex items-start justify-between gap-3 rounded-md border border-edge bg-base px-3 py-2.5"
@@ -165,7 +172,7 @@ export function AgentDossier({ dossier }: { dossier: DossierDTO }) {
                       </p>
                       <p className="mt-0.5 truncate font-mono text-[11px] text-ink-muted">{e.note}</p>
                     </div>
-                    <ExplorerLink network={e.txNetwork} txRef={truncateMid(e.txRef, 8, 4)} />
+                    <ExplorerLink network={e.txNetwork} txRef={e.txRef}>{truncateMid(e.txRef, 8, 4)}</ExplorerLink>
                   </li>
                 ))}
               </ul>

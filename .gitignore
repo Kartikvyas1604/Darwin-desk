@@ -51,3 +51,11 @@ yarn-error.log*
 
 # ── private project material ─────────────────────────────────
 agent/
+
+# ── services: secrets, local state, evidence ─────────────────
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+apps/hedera-spike/evidence/
+judging/
