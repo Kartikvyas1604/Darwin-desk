@@ -82,7 +82,7 @@ Everything below can be checked on a block explorer or against the public API. N
 - **Caps are not decimal-aware.** `maxSwapAmount` and `dailyLimit` are raw token units, not USD.
 - **Signed authorizations are not bound to the payer.** A copied `hookData` can be submitted by anyone through the trusted router. It can only execute the signed parameters, and the nonce is single-use.
 - **AI-assisted review, human-maintained.** The hook and engine were reviewed with AI-assisted passes during development; the adversarial test suite in `apps/contracts` is the durable check.
-- **Web epoch trigger.** `POST /api/evolution/run` in the web app runs in server memory and writes nothing onchain. The on-chain prune path lives in `apps/desk-server`.
+- **Web epoch trigger.** `POST /api/evolution/run` proxies the live desk-server when `DESK_SERVER_URL` is set — the on-chain prune/spawn path executes there. Without it, the web app computes a read-only deterministic plan in memory.
 - **ENS read path.** The agent pages read ENS records straight from the ENSv2 registries (registry, then resolver, then `text`). viem's `getEnsText` through the ENSv2 entry point returned empty for these names when we tried it, so wallets and tools that rely on it may not see the records yet.
 - Testnet only. Do not use with real funds.
 

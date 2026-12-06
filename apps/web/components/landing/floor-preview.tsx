@@ -41,7 +41,10 @@ export function FloorPreview({ fleet }: { fleet: PreviewFleet }) {
         <span className="truncate font-mono text-[10px] tracking-[0.08em] text-ink-muted">
           floor.darwindesk.eth
         </span>
-        <StatusBadge status="ACTIVE" pulse className="ml-auto text-[8px]" />
+        <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-edge px-2 py-0.5 font-mono text-[8px] uppercase tracking-[0.1em] text-ink-muted">
+            <span className={cn("size-1.5 rounded-full", fleet.source === "desk-server" ? "bg-phosphor" : "bg-amber")} aria-hidden />
+            {fleet.source === "desk-server" ? "live" : "snapshot"}
+          </span>
       </div>
 
       {/* KPI cells */}

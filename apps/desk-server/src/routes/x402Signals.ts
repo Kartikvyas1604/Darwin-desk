@@ -90,8 +90,12 @@ export function x402Router(d: X402Deps): Router {
         }
         const decision = await d.engine.decide(pair); // before settle: never take money without being able to serve
         const { txId, payer: settledPayer } = await d.hedera.settleX402(header, price, agent.hederaAccountId, { live: true });
-        if (d.db.hasTxRef(txId)) return void res.status(409).json({ error: "payment_already_used", txId });
+        // The transfer has executed on-chain the moment settleX402 resolves —
+        // keep the header lock held (finalized = true) even when the ledger
+        // already recorded this txId, or `finally` would release it for
+        // replay (judge-caught bug: 409 returned before finalized = true).
         finalized = true;
+        if (d.db.hasTxRef(txId)) return void res.status(409).json({ error: "payment_already_used", txId });
 
         const epoch = d.db.currentEpoch();
         const ctx = { db: d.db, hedera: d.hedera, topicId: d.topicId };

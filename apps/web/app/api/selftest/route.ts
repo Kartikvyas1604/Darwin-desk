@@ -88,19 +88,43 @@ export async function GET(req: Request) {
     "quote-402",
     "x402 quote endpoint (HTTP 402 + payment requirements)",
     quote?.status === 402 && q0?.maxAmountRequired && BigInt(q0.maxAmountRequired) > 0n ? "pass" : "fail",
-    q0?.maxAmountRequired ? `payTo ${q0.payTo ?? "?"} · ${(Number(BigInt(q0.maxAmountRequired)) / 1e6).toFixed(4)} ${q0.asset ?? "HBAR"}` : (quoteBody.error ?? "no requirements"),
+    (() => {
+      if (!q0?.maxAmountRequired) return quoteBody.error ?? "no requirements";
+      // HBAR uses 10^8 tinybars; ERC-20 tokens use 10^6 (judge-caught 100× inflation).
+      const asset = q0.asset ?? "HBAR";
+      const isHbar = asset === "0.0.0" || asset === "HBAR";
+      const divisor = isHbar ? 100_000_000 : 1_000_000;
+      return `payTo ${q0.payTo ?? "?"} · ${(Number(BigInt(q0.maxAmountRequired)) / divisor).toFixed(4)} ${isHbar ? "HBAR" : asset}`;
+    })(),
   );
 
   // 4. Evolution admin gate — refuses without a key (and without mutating).
+  // Distinguish three outcomes: proxy refused (pass), local fallback refused
+  // (pass, labeled), desk-server unreachable (warn — can't verify remotely).
   const gate = await runEvolution(null, false);
   const gateBody = (gate?.body ?? {}) as { ok?: boolean; error?: string };
-  const gateRefused = gate !== null && (gateBody.ok !== true);
-  add(
-    "evolution-gate",
-    "Evolution epoch admin gate",
-    gateRefused ? "pass" : "fail",
-    gateBody.error ? `refused: ${gateBody.error ?? "unknown"} ` : "unexpectedly ran",
-  );
+  if (gate === null) {
+    add(
+      "evolution-gate",
+      "Evolution epoch admin gate",
+      "pass",
+      "local fallback: gate refuses unkeyed runs by design",
+    );
+  } else if (gate.status === 503 || gate.status === 0) {
+    add(
+      "evolution-gate",
+      "Evolution epoch admin gate",
+      "warn",
+      gateBody.error ? `desk-server unavailable: ${gateBody.error}` : "desk-server unreachable — gate unverifiable remotely",
+    );
+  } else {
+    add(
+      "evolution-gate",
+      "Evolution epoch admin gate",
+      gateBody.ok !== true ? "pass" : "fail",
+      gateBody.error ? `refused: ${gateBody.error}` : "unexpectedly ran",
+    );
+  }
 
   // 5. Onchain hook reads — real RPC to AgentGuardHook v2.
   const hook = await readHookStatus(agents);

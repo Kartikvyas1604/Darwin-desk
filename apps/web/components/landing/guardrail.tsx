@@ -100,7 +100,7 @@ export function Guardrail() {
               <code className="break-all text-ink">
                 npx hardhat run scripts/demoAllowedAndBlocked.ts --network sepolia
               </code>{" "}
-              from <code className="text-ink">Contracts/contracts</code>.
+              from <code className="text-ink">apps/contracts</code>.
             </p>
           </Reveal>
         </div>

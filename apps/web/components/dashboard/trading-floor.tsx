@@ -11,7 +11,7 @@ import { PnlLedger } from "@/components/dashboard/pnl-ledger";
 import { HcsFeed } from "@/components/dashboard/hcs-feed";
 import { OnchainGuardrail } from "@/components/dashboard/onchain-guardrail";
 import { EvolutionControls } from "@/components/dashboard/evolution-controls";
-import { useFleet, type FleetDTO } from "@/hooks/use-fleet";
+import { useFleet, type WebFleetDTO } from "@/hooks/use-fleet";
 
 const TABS = [
   { id: "ledger", label: "P&L ledger" },
@@ -110,7 +110,7 @@ function TradingFloorContent({
   tabRefs,
   onTabKeyDown,
 }: {
-  fleet: FleetDTO;
+  fleet: WebFleetDTO;
   refreshing: boolean;
   onRefresh: () => void;
   selectedId: string;
@@ -143,7 +143,9 @@ function TradingFloorContent({
           >
             {refreshing ? "syncing…" : "synced"}
           </button>
-          <StatusBadge status="ACTIVE" pulse className="text-[11px]" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-surface px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
+            {fleet.source === "desk-server" ? "live feed" : "engine snapshot"}
+          </span>
         </div>
       </header>
 

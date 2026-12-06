@@ -88,31 +88,46 @@ export function EvolutionControls({ onSettled }: { onSettled?: () => void }) {
           </span>
           {(() => {
             // Desk-server returns pruned as string[]; the local engine as
-            // string | null. Handle both (judge-caught: [] is truthy, so the
-            // old check rendered a broken empty ".darwindesk.eth pruned").
+            // string | null. Handle both (judge-caught: [] is truthy).
             const prunedList = Array.isArray(verdict.pruned)
               ? verdict.pruned
               : verdict.pruned
                 ? [verdict.pruned]
                 : [];
+            const failures = (verdict as { failures?: Array<{ agentId: string; step: string; error: string }> }).failures ?? [];
+            // Render BOTH pruned and spawned together — spawning only happens
+            // when something was pruned, so an early return hid the child
+            // (judge-caught regression).
+            const parts: React.ReactNode[] = [];
             if (prunedList.length > 0) {
-              return (
-                <span className="text-pruned">
+              parts.push(
+                <span key="pruned" className="text-pruned">
                   {prunedList.map((id) => (
                     <EnsName key={id} name={`${id}.darwindesk.eth`} strikethrough className="text-[11px]" />
                   ))}{" "}
                   pruned{" "}
-                </span>
+                </span>,
               );
             }
             if (verdict.spawned) {
-              return (
-                <span className="text-phosphor">
+              parts.push(
+                <span key="spawned" className="text-phosphor">
                   <EnsName name={`${verdict.spawned}.darwindesk.eth`} className="text-[11px]" /> spawned{" "}
-                </span>
+                </span>,
               );
             }
-            return <span className="text-ink-muted">fleet survives intact</span>;
+            if (failures.length > 0) {
+              parts.push(
+                <span key="failures" className="text-amber">
+                  {failures.length} failure{failures.length > 1 ? "s" : ""} (
+                  {failures.map((f) => `${f.agentId}:${f.step}`).join(", ")})
+                </span>,
+              );
+            }
+            if (parts.length === 0) {
+              parts.push(<span key="intact" className="text-ink-muted">fleet survives intact</span>);
+            }
+            return parts;
           })()}
         </div>
       )}

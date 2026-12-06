@@ -168,7 +168,7 @@ export async function hydrate(): Promise<void> {
 
 // ---------- Public API ----------
 
-export type FeedSource = "mirror" | "not-configured";
+export type FeedSource = "mirror" | "not-configured" | "desk-server" | "engine-fallback";
 
 export function feedSource(): FeedSource {
   return mirrorConfigured() ? "mirror" : "not-configured";

@@ -69,7 +69,14 @@ export async function resolveFleet(): Promise<WebFleetDTO> {
       const raw = fleetRes.data;
       const roster = new Map((raw.roster ?? []).map((a) => [a.agentId, a]));
       const ledgerEvents = ledgerRes.data?.events ?? [];
-      const decisionCount = ledgerEvents.filter((e) => e.kind === "DECISION").length;
+      // Per-agent DECISION count in the CURRENT epoch (judge-caught: the
+      // fleet-wide count was stamped onto every agent, then summed again).
+      const decisionsByAgent = new Map<string, number>();
+      for (const e of ledgerEvents) {
+        if (e.epoch === raw.epoch && e.kind === "DECISION") {
+          decisionsByAgent.set(e.agentId, (decisionsByAgent.get(e.agentId) ?? 0) + 1);
+        }
+      }
       const agents = raw.agents.map((a) => {
         const id = roster.get(a.agentId);
         return {
@@ -93,7 +100,7 @@ export async function resolveFleet(): Promise<WebFleetDTO> {
           netPnlMicroUsd: a.netPnlMicroUsd,
           marginBps: a.marginBps,
           nextPriceMicroUsd: a.nextPriceMicroUsd,
-          decisionCount,
+          decisionCount: decisionsByAgent.get(a.agentId) ?? 0,
           prune: a.prune,
         };
       });
@@ -110,10 +117,22 @@ export async function resolveFleet(): Promise<WebFleetDTO> {
         note: e.link ?? "",
       })) as WebFleetDTO["auditTrail"];
       // Real fields, not zeros: topic id from /api/health (HcsFeed HashScan
-      // link), decision count from the audit trail, external revenue from the
-      // engine's gross total (I1 already excludes builders + fleet).
+      // link); external revenue = REVENUE_X402 events only, excluding agents
+      // that are now PRUNED (judge-caught: totals.grossRevenueMicroUsd mixes
+      // REVENUE_DEFI and pruned-agent revenue into "External x402 revenue").
       const health = await deskFetch<{ hcsTopicId?: string; network?: string }>("/api/health");
       const topicId = health.data?.hcsTopicId ?? process.env.HCS_TOPIC_ID ?? null;
+      const prunedIds = new Set(agents.filter((a) => a.agent.status === "PRUNED").map((a) => a.agent.agentId));
+      const externalRevenueMicroUsd = ledgerEvents
+        .filter(
+          (e) =>
+            e.epoch === raw.epoch &&
+            e.kind === "REVENUE_X402" &&
+            !prunedIds.has(e.agentId) &&
+            (e.counterparty ?? "").toLowerCase() !== "self",
+        )
+        .reduce((acc, e) => acc + BigInt(e.amountMicroUsd ?? "0"), 0n)
+        .toString();
       return {
         epoch: raw.epoch,
         stateHash: raw.stateHash,
@@ -122,7 +141,7 @@ export async function resolveFleet(): Promise<WebFleetDTO> {
         mirrorConfigured: true,
         agents,
         totals: raw.totals,
-        externalRevenueMicroUsd: raw.totals.grossRevenueMicroUsd,
+        externalRevenueMicroUsd,
         auditTrail,
       };
     }

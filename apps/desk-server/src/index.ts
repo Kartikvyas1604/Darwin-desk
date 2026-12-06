@@ -78,6 +78,7 @@ function main() {
     db, hedera, hook, ens, topicId: base.HEDERA_HCS_TOPIC_ID, treasuryId: live?.HEDERA_TREASURY_ID ?? "", parentEns: base.ENS_PARENT_NAME,
     builderWallets: base.BUILDER_WALLETS, ensOwnerKey: (live?.DESK_PRIVATE_KEY ?? "0x") as `0x${string}`, spawnInitialTinybars: opt.SPAWN_INITIAL_TINYBARS,
     registerAgentKey: (agentId, keyHex) => hedera.registerAgentKey(agentId, keyHex),
+    registerEvmKey: (agentId, keyHex) => { agentKeys[agentId] = keyHex; },
   });
   const app = createApp({
     corsOrigin: opt.CORS_ORIGIN,

@@ -3,23 +3,29 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AgentSnapshotDTO, EventDTO, FleetDTO } from "@/lib/server/store";
 
+
+
 /**
  * Fleet data client — polls /api/fleet and keeps the last good snapshot on
  * screen while refetching (stale-while-revalidate feel). No fleet data is
  * bundled: everything arrives from the backend engine.
  */
 
-export type { EventDTO, FleetDTO, AgentSnapshotDTO };
+export type { EventDTO, AgentSnapshotDTO };
+export type { FleetDTO };
+export interface WebFleetDTO extends Omit<FleetDTO, "source"> {
+  source: "desk-server" | "engine-fallback" | "mirror" | "not-configured";
+}
 
 export interface FleetState {
-  data: FleetDTO | null;
+  data: WebFleetDTO | null;
   error: string | null;
   loading: boolean;
   refreshing: boolean;
   refresh: () => void;
 }
 
-async function fetchFleet(signal: AbortSignal): Promise<FleetDTO> {
+async function fetchFleet(signal: AbortSignal): Promise<WebFleetDTO> {
   const res = await fetch("/api/fleet", { signal, cache: "no-store" });
   if (!res.ok) {
     let detail = `Fleet API returned ${res.status}`;
@@ -31,11 +37,11 @@ async function fetchFleet(signal: AbortSignal): Promise<FleetDTO> {
     }
     throw new Error(detail);
   }
-  return (await res.json()) as FleetDTO;
+  return (await res.json()) as WebFleetDTO;
 }
 
 export function useFleet(intervalMs = 5000): FleetState {
-  const [data, setData] = useState<FleetDTO | null>(null);
+  const [data, setData] = useState<WebFleetDTO | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);

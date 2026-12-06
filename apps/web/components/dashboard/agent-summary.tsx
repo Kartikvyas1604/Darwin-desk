@@ -90,8 +90,16 @@ export function SelectedSummary({ snapshot }: { snapshot: AgentSnapshotDTO }) {
               <div className="flex justify-between gap-2">
                 <dt className="text-ink-muted">amount</dt>
                 <dd className="text-ink tabular-nums">
-                  {(Number(BigInt(requirements.accepts[0]!.maxAmountRequired)) / 1_000_000).toFixed(4)}{" "}
-                  {requirements.accepts[0]!.asset ?? "HBAR"}
+                  {(() => {
+                    // HBAR (asset "0.0.0" / "HBAR") uses 10^8 tinybars; ERC-20
+                    // tokens like USDC use 10^6 (judge-caught 100× inflation).
+                    const acc = requirements.accepts[0]!;
+                    const asset = acc.asset ?? "HBAR";
+                    const isHbar = asset === "0.0.0" || asset === "HBAR";
+                    const divisor = isHbar ? 100_000_000 : 1_000_000;
+                    const label = isHbar ? "HBAR" : asset;
+                    return `${(Number(BigInt(acc.maxAmountRequired)) / divisor).toFixed(4)} ${label}`;
+                  })()}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">

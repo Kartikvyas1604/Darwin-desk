@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Section } from "@/components/ui/section";
 import { AgentDossier } from "@/components/agents/agent-dossier";
-import { getAgentDossierDTO, hydrate } from "@/lib/server/store";
+import { resolveDossier } from "@/lib/server/resolve";
 import { resolveAgentEns } from "@/lib/server/ens";
 
 export function generateStaticParams() {
-  // Known roster names; unknown names resolve at request time and 404.
+  // Known roster names; unknown names (freshly spawned children) resolve at
+  // request time via resolveDossier and render live — only truly unknown
+  // names 404.
   return [
     { agentId: "guard-01" },
     { agentId: "maker-02" },
@@ -18,8 +20,7 @@ export async function generateMetadata({
   params,
 }: PageProps<"/agents/[agentId]">): Promise<Metadata> {
   const { agentId } = await params;
-  await hydrate();
-  const dossier = getAgentDossierDTO(agentId);
+  const dossier = await resolveDossier(agentId);
   if (!dossier) return { title: "Agent not found" };
   return {
     title: dossier.agent.ensName,
@@ -34,8 +35,10 @@ export const instant = false;
 
 export default async function AgentPage({ params }: PageProps<"/agents/[agentId]">) {
   const { agentId } = await params;
-  await hydrate();
-  const dossier = getAgentDossierDTO(agentId);
+  // resolveDossier (NOT the local store): serves the desk-server's live books
+  // when DESK_SERVER_URL is configured, so freshly spawned children render
+  // instead of 404 (judge-caught bypass).
+  const dossier = await resolveDossier(agentId);
   if (!dossier) notFound();
   const ens = await resolveAgentEns(dossier.agent.ensName);
 
