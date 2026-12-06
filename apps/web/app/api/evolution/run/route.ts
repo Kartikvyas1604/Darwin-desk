@@ -16,7 +16,13 @@ export async function POST(req: Request) {
   const adminKey =
     req.headers.get("x-admin-key") ?? req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? null;
 
-  const proxied = await runEvolution(adminKey, req.body ? true : false);
+  // Parse the JSON body cleanly: clicking the button sends no body, which
+  // must default to a LIVE run (admin-gated), not a silent dry-run
+  // (judge-caught bug: `req.body ? true : false` always dry-ran).
+  const body = await req.json().catch(() => ({} as Record<string, unknown>));
+  const live = body.live !== false;
+
+  const proxied = await runEvolution(adminKey, live);
   if (proxied) {
     const status = proxied.status === 0 ? 503 : proxied.status;
     return NextResponse.json(proxied.body, { status });

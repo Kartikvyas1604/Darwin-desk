@@ -11,12 +11,12 @@ interface QuoteRequirements {
   x402Version: number;
   error: string;
   accepts: Array<{
-    scheme: string;
-    network: string;
+    scheme?: string;
+    network?: string;
     maxAmountRequired: string;
     payTo: string;
-    asset: string;
-    extra: { facilitator: string };
+    asset?: string;
+    extra?: { facilitator?: string; feePayer?: string } | null;
   }>;
 }
 
@@ -91,7 +91,7 @@ export function SelectedSummary({ snapshot }: { snapshot: AgentSnapshotDTO }) {
                 <dt className="text-ink-muted">amount</dt>
                 <dd className="text-ink tabular-nums">
                   {(Number(BigInt(requirements.accepts[0]!.maxAmountRequired)) / 1_000_000).toFixed(4)}{" "}
-                  {requirements.accepts[0]!.asset}
+                  {requirements.accepts[0]!.asset ?? "HBAR"}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
@@ -100,17 +100,25 @@ export function SelectedSummary({ snapshot }: { snapshot: AgentSnapshotDTO }) {
                   {requirements.accepts[0]!.payTo}
                 </dd>
               </div>
-              <div className="flex justify-between gap-2">
-                <dt className="shrink-0 text-ink-muted">scheme</dt>
-                <dd className="text-evm">{requirements.accepts[0]!.scheme}</dd>
-              </div>
+              {requirements.accepts[0]!.scheme && (
+                <div className="flex justify-between gap-2">
+                  <dt className="shrink-0 text-ink-muted">scheme</dt>
+                  <dd className="text-evm">{requirements.accepts[0]!.scheme}</dd>
+                </div>
+              )}
               <div className="flex justify-between gap-2">
                 <dt className="shrink-0 text-ink-muted">facilitator</dt>
-                <dd className="truncate text-evm">{requirements.accepts[0]!.extra.facilitator.replace(/^https:\/\//, "")}</dd>
+                <dd className="truncate text-evm" title={requirements.accepts[0]!.extra?.facilitator ?? requirements.accepts[0]!.extra?.feePayer}>
+                  {/* Live desk-server v2 402 carries extra.feePayer; local fallback carries extra.facilitator. Either may be a URL or a Hedera account id. */}
+                  {(() => {
+                    const raw = requirements.accepts[0]!.extra?.facilitator ?? requirements.accepts[0]!.extra?.feePayer ?? "blocky402";
+                    return String(raw).replace(/^https:\/\//, "");
+                  })()}
+                </dd>
               </div>
             </dl>
             <p className="mt-1.5 text-[9px] leading-relaxed text-ink-muted">
-              Settle via an x402 client and re-send with the X-PAYMENT header to receive the
+              Settle via an x402 client and re-send with the payment-signature header to receive the
               quote.
             </p>
           </div>

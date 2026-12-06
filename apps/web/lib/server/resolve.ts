@@ -68,6 +68,8 @@ export async function resolveFleet(): Promise<WebFleetDTO> {
     if (fleetRes.ok && fleetRes.data) {
       const raw = fleetRes.data;
       const roster = new Map((raw.roster ?? []).map((a) => [a.agentId, a]));
+      const ledgerEvents = ledgerRes.data?.events ?? [];
+      const decisionCount = ledgerEvents.filter((e) => e.kind === "DECISION").length;
       const agents = raw.agents.map((a) => {
         const id = roster.get(a.agentId);
         return {
@@ -91,11 +93,11 @@ export async function resolveFleet(): Promise<WebFleetDTO> {
           netPnlMicroUsd: a.netPnlMicroUsd,
           marginBps: a.marginBps,
           nextPriceMicroUsd: a.nextPriceMicroUsd,
-          decisionCount: 0,
+          decisionCount,
           prune: a.prune,
         };
       });
-      const auditTrail = (ledgerRes.data?.events ?? []).map((e) => ({
+      const auditTrail = ledgerEvents.map((e) => ({
         seq: e.ts, // desk ledger has no seq; the timestamp orders the feed
         ts: e.ts,
         epoch: e.epoch,
@@ -107,15 +109,20 @@ export async function resolveFleet(): Promise<WebFleetDTO> {
         txNetwork: mapNetwork(e.txRef),
         note: e.link ?? "",
       })) as WebFleetDTO["auditTrail"];
+      // Real fields, not zeros: topic id from /api/health (HcsFeed HashScan
+      // link), decision count from the audit trail, external revenue from the
+      // engine's gross total (I1 already excludes builders + fleet).
+      const health = await deskFetch<{ hcsTopicId?: string; network?: string }>("/api/health");
+      const topicId = health.data?.hcsTopicId ?? process.env.HCS_TOPIC_ID ?? null;
       return {
         epoch: raw.epoch,
         stateHash: raw.stateHash,
         source: "desk-server",
-        topicId: null,
+        topicId,
         mirrorConfigured: true,
         agents,
         totals: raw.totals,
-        externalRevenueMicroUsd: "0", // desk-server owns external-revenue accounting via HCS replay
+        externalRevenueMicroUsd: raw.totals.grossRevenueMicroUsd,
         auditTrail,
       };
     }
@@ -182,7 +189,6 @@ export async function resolveDossier(agentId: string): Promise<WebDossierDTO | n
         marginBps: snap?.marginBps ?? "-10000",
         stateHash: raw.stateHash,
         ensRecords: records.length > 0 ? records : (ensData ? ["No text records set yet — records land here when the operator writes them."] : []),
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         events: (ledgerRes.data?.events ?? [])
           .filter((e) => e.agentId === agentId)
           .map((e) => ({
@@ -209,14 +215,29 @@ export async function resolveDossier(agentId: string): Promise<WebDossierDTO | n
   return dto ? { ...dto, source: "engine-fallback", ens: null } : null;
 }
 
-/** x402 quote proxy — passes the desk-server's real HTTP 402 through. */
-export async function resolveQuote(agentId: string): Promise<{
-  status: number;
-  body: unknown;
-} | null> {
+/** x402 quote proxy — passes the desk-server's real HTTP 402 through,
+ *  forwarding the payer's payment headers and the desk's payment headers
+ *  (payment-required / payment-response) both ways. */
+export async function resolveQuote(
+  agentId: string,
+  paymentHeaders: Record<string, string> = {},
+): Promise<{ status: number; body: unknown; headers: Record<string, string> } | null> {
   if (deskConfigured()) {
-    const res = await deskFetch<unknown>(`/api/x402/risk-quote/${agentId}`);
-    if (res.status !== 0) return { status: res.status, body: res.data ?? { error: res.error } };
+    const res = await deskFetch<Response>(`/api/x402/risk-quote/${agentId}`, {
+      raw: true,
+      headers: paymentHeaders,
+    });
+    if (res.status !== 0 && res.data) {
+      const raw = res.data as unknown as Response;
+      const out: Record<string, string> = {};
+      for (const h of ["payment-required", "payment-response"]) {
+        const v = raw.headers.get(h);
+        if (v) out[h] = v;
+      }
+      const body = await raw.json().catch(() => ({ error: "desk-server returned non-JSON" }));
+      return { status: raw.status, body, headers: out };
+    }
+    return { status: res.status === 0 ? 503 : res.status, body: { error: res.error ?? "desk-server unreachable" }, headers: {} };
   }
   const reqs = quoteRequirements(agentId);
   if (!reqs) return null;
@@ -229,18 +250,20 @@ export async function resolveQuote(agentId: string): Promise<{
       accepts: reqs.accepts,
       note: "Local fallback — configure DESK_SERVER_URL to settle via the live desk-server.",
     },
+    headers: {},
   };
 }
 
 /** Evolution verdict proxy — admin key passes through to the desk-server. */
-export async function runEvolution(adminKey: string | null, live: boolean): Promise<{
-  status: number;
-  body: unknown;
-} | null> {
+export async function runEvolution(
+  adminKey: string | null,
+  live: boolean,
+  deskBody?: Record<string, unknown>,
+): Promise<{ status: number; body: unknown } | null> {
   if (deskConfigured()) {
     const res = await deskFetch<unknown>("/api/evolution/run", {
       method: "POST",
-      body: { live },
+      body: deskBody ?? { live },
       adminKey,
     });
     return { status: res.status, body: res.data ?? { ok: false, error: res.error } };

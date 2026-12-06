@@ -14,7 +14,9 @@ export default function Home() {
       </Suspense>
       <Pains />
       <Pillars />
-      <EvolutionLoop />
+      <Suspense fallback={<div className="mx-auto min-h-96 w-full max-w-7xl px-4 py-16"><div className="h-8 w-64 animate-pulse rounded bg-surface" /></div>}>
+        <EvolutionLoop />
+      </Suspense>
       <Guardrail />
       <CtaBanner />
     </>

@@ -207,9 +207,12 @@ export class EnsV2Adapter implements IEnsAdapter {
   /** Registry-path resolution (verified working against the Sepolia ENSv2 devnet). */
   private async resolveViaRegistry(ensName: string, ethRegistry: Address): Promise<ResolvedEnsAgentProfile> {
     const { label, parent } = splitName(ensName);
+    // ETHRegistry keys by LABEL ("darwindesk"), not the full name — passing
+    // "darwindesk.eth" here made every resolve throw (judge-caught bug).
+    const parentLabel = parent.replace(/\.eth$/, "");
     const subregistry = await this.o.publicClient.readContract({
       address: ethRegistry, abi: parseAbi(["function getSubregistry(string label) view returns (address)"]),
-      functionName: "getSubregistry", args: [parent],
+      functionName: "getSubregistry", args: [parentLabel],
     });
     if (subregistry === zeroAddress) throw new Error(`${ensName}: parent ${parent} has no subregistry`);
     const resolver = await this.o.publicClient.readContract({

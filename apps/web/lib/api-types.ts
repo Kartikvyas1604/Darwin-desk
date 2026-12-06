@@ -1,13 +1,18 @@
 /** JSON-safe response shapes shared by the API routes and the client. */
 
 export interface EpochRunResponse {
-  ok: true;
+  ok?: true;
   epoch: number;
-  pruned: string | null;
+  /** Desk-server returns string[]; the local engine string | null. */
+  pruned: string[] | string | null;
   spawned: string | null;
   stateHash: string;
-  zeroRevenuePrunes: string[];
-  floorPrunes: string[];
+  zeroRevenuePrunes?: string[];
+  floorPrunes?: string[];
+  dryRun?: boolean;
+  plannedPrunes?: string[];
+  plannedSpawn?: unknown;
+  failures?: Array<{ agentId: string; step: string; error: string }>;
 }
 
 export interface EpochRunError {

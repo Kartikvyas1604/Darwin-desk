@@ -1,5 +1,6 @@
 "use client";
 
+import { encodeAbiParameters } from "viem";
 import { HOOK_POLICY } from "@/lib/fleet-meta";
 import { SEPOLIA_CHAIN_ID } from "@/hooks/use-wallet";
 
@@ -71,18 +72,23 @@ export function swapAuthTypedDataJSON(params: SwapAuthParams): string {
  * abi.decode(hookData, (address agent, uint256 deadline, uint256 nonce, bytes signature))
  */
 export function encodeHookData(params: SwapAuthParams, signature: string): string {
-  const clean = signature.replace(/^0x/, "");
-  const words = [
-    params.agent.toLowerCase().replace(/^0x/, "").padStart(64, "0"), // address
-    params.deadline.toString(16).padStart(64, "0"), // uint256 deadline
-    params.nonce.toString(16).padStart(64, "0"), // uint256 nonce
-    (Math.floor(clean.length / 2)).toString(16).padStart(64, "0"), // bytes length
-    clean, // bytes data (padded to word boundary by the ABI rule below)
-  ];
-  // ABI dynamic bytes: data is zero-padded to a 32-byte boundary
-  const dataPadded = clean.padEnd(Math.ceil(clean.length / 64) * 64, "0");
-  words[words.length - 1] = dataPadded;
-  return `0x${words.join("")}`;
+  // viem's encodeAbiParameters — identical to UniswapHookAdapter.buildHookData
+  // (adapter line 90-91). The earlier manual hex packing omitted the dynamic
+  // offset word for `bytes`, producing malformed ABI (judge-caught bug).
+  return encodeAbiParameters(
+    [
+      { type: "address" },
+      { type: "uint256" },
+      { type: "uint256" },
+      { type: "bytes" },
+    ],
+    [
+      params.agent as `0x${string}`,
+      params.deadline,
+      params.nonce,
+      signature as `0x${string}`,
+    ],
+  );
 }
 
 export async function signSwapAuth(

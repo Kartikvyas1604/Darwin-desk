@@ -512,21 +512,21 @@ export function runEpoch(adminKey: string | null): EpochRunResult {
     billingCycles(),
   );
 
-  const nextEpoch = s.epoch + 1;
+  const closingEpoch = s.epoch; // the epoch whose P&L produced the verdict
   const floorPrunes: string[] = [];
   const zeroRevenuePrunes: string[] = [];
   let pruned: string | null = null;
   let spawned: string | null = null;
-
-  // Advance the epoch first so new events book into it.
-  s.epoch = nextEpoch;
 
   for (const agentId of decision.pruned) {
     const agent = s.agents.find((a) => a.agentId === agentId);
     if (!agent || agent.status !== "ACTIVE") continue;
     pruned = agent.agentId;
     agent.status = "PRUNED";
-    agent.prunedEpoch = nextEpoch;
+    // The agent's final P&L lived in the CLOSING epoch — pointing prunedEpoch
+    // at the fresh (empty) epoch zeroed out pruned dossiers (judge-caught
+    // off-by-one).
+    agent.prunedEpoch = closingEpoch;
     const pnl = pnlByAgent.get(agentId)!;
     const zeroRevenue = pnl.grossRevenue === 0n && pnl.totalCost > 0n;
     (zeroRevenue ? zeroRevenuePrunes : floorPrunes).push(agentId);
@@ -563,7 +563,7 @@ export function runEpoch(adminKey: string | null): EpochRunResult {
         x402QuotePriceMicroUsd: spawn.x402QuotePriceMicroUsd,
         survivalFloorMicroUsd: parent.survivalFloorMicroUsd,
         generation: spawn.generation,
-        spawnedEpoch: nextEpoch,
+        spawnedEpoch: closingEpoch,
         parent: parent.ensName,
       });
       pushStoreEvent(
@@ -583,5 +583,7 @@ export function runEpoch(adminKey: string | null): EpochRunResult {
     billingCycles: billingCycles(),
   });
 
-  return { ok: true, epoch: nextEpoch, pruned, spawned, stateHash, zeroRevenuePrunes, floorPrunes };
+  // Advance to the fresh epoch only after everything booked into the closing one.
+  s.epoch = closingEpoch + 1;
+  return { ok: true, epoch: closingEpoch + 1, pruned, spawned, stateHash, zeroRevenuePrunes, floorPrunes };
 }

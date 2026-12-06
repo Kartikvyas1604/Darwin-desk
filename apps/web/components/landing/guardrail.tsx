@@ -11,14 +11,14 @@ const PROOF = [
     label: "Compliant rebalance",
     detail: "SwapAuth signed ✓ · deadline 240s ≤ 300s · $38.20 ≤ cap $50.00",
     event: "AgentSwapAllowed(agent, poolId, amount)",
-    network: "UNICHAIN_SEPOLIA" as const,
+    network: "SEPOLIA" as const,
   },
   {
     allowed: false,
     label: "Rogue over-cap trade",
     detail: "Swap $120.00 > cap $50.00 · projected $167.10 > dailyLimit $200.00",
     event: "AgentCapExceeded(agent, requested, maxAllowed)",
-    network: "UNICHAIN_SEPOLIA" as const,
+    network: "SEPOLIA" as const,
   },
 ] as const;
 

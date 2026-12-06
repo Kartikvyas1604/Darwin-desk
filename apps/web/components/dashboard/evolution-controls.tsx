@@ -24,9 +24,12 @@ export function EvolutionControls({ onSettled }: { onSettled?: () => void }) {
     }
     setRunning(true);
     try {
+      // Explicit live flag: the desk-server's real onchain verdict executes
+      // prune/spawn when the admin key authorizes it.
       const res = await fetch("/api/evolution/run", {
         method: "POST",
-        headers: { "x-admin-key": adminKey },
+        headers: { "x-admin-key": adminKey, "content-type": "application/json" },
+        body: JSON.stringify({ live: true }),
       });
       const body = (await res.json()) as EpochRunResponse | { error: string; detail?: string };
       if (!res.ok) {
@@ -80,21 +83,37 @@ export function EvolutionControls({ onSettled }: { onSettled?: () => void }) {
           className="w-full rounded-md border border-edge bg-elevated/60 px-3.5 py-2.5 font-mono text-[11px] leading-relaxed"
         >
           <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-ink-muted">
-            Epoch {verdict.epoch} verdict ·{" "}
+            Epoch {verdict.epoch} verdict{" "}
+            {(verdict as { dryRun?: boolean }).dryRun ? " · DRY-RUN" : " · live"} ·{" "}
           </span>
-          {verdict.pruned && (
-            <span className="text-pruned">
-              <EnsName name={`${verdict.pruned}.darwindesk.eth`} strikethrough className="text-[11px]" /> pruned{" "}
-            </span>
-          )}
-          {verdict.spawned && (
-            <span className="text-phosphor">
-              <EnsName name={`${verdict.spawned}.darwindesk.eth`} className="text-[11px]" /> spawned{" "}
-            </span>
-          )}
-          {!verdict.pruned && !verdict.spawned && (
-            <span className="text-ink-muted">fleet survives intact</span>
-          )}
+          {(() => {
+            // Desk-server returns pruned as string[]; the local engine as
+            // string | null. Handle both (judge-caught: [] is truthy, so the
+            // old check rendered a broken empty ".darwindesk.eth pruned").
+            const prunedList = Array.isArray(verdict.pruned)
+              ? verdict.pruned
+              : verdict.pruned
+                ? [verdict.pruned]
+                : [];
+            if (prunedList.length > 0) {
+              return (
+                <span className="text-pruned">
+                  {prunedList.map((id) => (
+                    <EnsName key={id} name={`${id}.darwindesk.eth`} strikethrough className="text-[11px]" />
+                  ))}{" "}
+                  pruned{" "}
+                </span>
+              );
+            }
+            if (verdict.spawned) {
+              return (
+                <span className="text-phosphor">
+                  <EnsName name={`${verdict.spawned}.darwindesk.eth`} className="text-[11px]" /> spawned{" "}
+                </span>
+              );
+            }
+            return <span className="text-ink-muted">fleet survives intact</span>;
+          })()}
         </div>
       )}
     </div>

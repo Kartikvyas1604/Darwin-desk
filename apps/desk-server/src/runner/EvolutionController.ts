@@ -72,14 +72,9 @@ export class EvolutionController {
     const { snapshot, stateHash } = computeFleetSnapshot({
       events, agents, epoch, builderWallets: d.builderWallets, billingCycles: this.billingCycles(events, agents, epoch),
     });
-    // Persist the engine's adaptive quote prices (spec §5.3): the computed
-    // nextPriceMicroUsd becomes the agent's stored price for the next epoch.
-    for (const a of snapshot.agents) {
-      const cur = agents.find((x) => x.agentId === a.agentId);
-      if (cur && a.nextPriceMicroUsd !== cur.x402QuotePriceMicroUsd) {
-        d.db.updateAgentQuotePrice(a.agentId, a.nextPriceMicroUsd);
-      }
-    }
+    // Adaptive quote pricing (spec §5.3) persists ONLY on a successful live
+    // epoch close — a dry-run must never compound price changes in SQLite
+    // (judge-caught bug: pricing mutated before the live check).
     const prunes = snapshot.agents.filter((a) => a.prune);
     const result: EvolutionResult = {
       dryRun: !opts.live, epoch, stateHash, plannedPrunes: prunes.map((a) => a.agentId), plannedSpawn: snapshot.spawn,
@@ -87,6 +82,14 @@ export class EvolutionController {
     };
     if (!opts.live) return result;
     requireLive("evolution", true);
+
+    for (const a of snapshot.agents) {
+      const cur = agents.find((x) => x.agentId === a.agentId);
+      // Only surviving ACTIVE agents get repriced; pruned agents keep their final price.
+      if (cur && cur.status === "ACTIVE" && !prunes.includes(a) && a.nextPriceMicroUsd !== cur.x402QuotePriceMicroUsd) {
+        d.db.updateAgentQuotePrice(a.agentId, a.nextPriceMicroUsd);
+      }
+    }
 
     for (const p of prunes) {
       const agent = agents.find((a) => a.agentId === p.agentId)!;
@@ -133,7 +136,10 @@ export class EvolutionController {
     let step = "hedera.createAgentAccount";
     try {
       const acct = await d.hedera.createAgentAccount(d.spawnInitialTinybars, { live: true });
-      d.registerAgentKey?.(childId, acct.keyHex); // child can sweep/defi-tick immediately
+      // Register by ACCOUNT ID — HederaAdapter.keyFor(accountId) looks up by
+      // account, not agentId (judge-caught bug: keyed by childId meant the
+      // spawned child could never sign on Hedera).
+      d.registerAgentKey?.(acct.accountId, acct.keyHex);
       step = "ens.mintSubname";
       const mint = real(step, await d.ens.mintSubname(d.parentEns, childId, acct.evmAddress));
       step = "ens.grantRecordEditRole";

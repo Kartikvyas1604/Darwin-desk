@@ -22,7 +22,13 @@ export interface DeskResult<T> {
 
 export async function deskFetch<T>(
   path: string,
-  init?: { method?: string; body?: unknown; adminKey?: string | null; timeoutMs?: number },
+  init?: {
+    method?: string; body?: unknown; adminKey?: string | null; timeoutMs?: number;
+    /** Extra request headers (e.g. forwarded payment headers). */
+    headers?: Record<string, string>;
+    /** Return the raw Response so callers can forward status + headers. */
+    raw?: boolean;
+  },
 ): Promise<DeskResult<T>> {
   if (!deskConfigured()) return { ok: false, status: 0, data: null, error: "desk-server not configured" };
   const controller = new AbortController();
@@ -31,6 +37,7 @@ export async function deskFetch<T>(
     const headers: Record<string, string> = { accept: "application/json" };
     if (init?.body !== undefined) headers["content-type"] = "application/json";
     if (init?.adminKey) headers["x-admin-key"] = init.adminKey;
+    Object.assign(headers, init?.headers ?? {});
     const res = await fetch(`${DESK_SERVER_URL}${path}`, {
       method: init?.method ?? "GET",
       headers,
@@ -38,6 +45,10 @@ export async function deskFetch<T>(
       signal: controller.signal,
       cache: "no-store",
     });
+    if (init?.raw) {
+      // Header-sensitive flows (x402) need the untouched Response.
+      return { ok: res.ok, status: res.status, data: res as unknown as T, error: res.ok ? null : `desk-server ${res.status}` };
+    }
     const data = (await res.json().catch(() => null)) as T | null;
     return { ok: res.ok, status: res.status, data, error: res.ok ? null : `desk-server ${res.status}` };
   } catch (err) {

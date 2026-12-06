@@ -1,4 +1,4 @@
-import { getFleetDTO } from "@/lib/server/store";
+import { resolveFleet } from "@/lib/server/resolve";
 import { formatUsdcSigned } from "@/lib/format";
 import { Reveal } from "@/components/motion/reveal";
 import { Section, SectionHeading } from "@/components/ui/section";
@@ -30,8 +30,8 @@ const STEPS = [
   },
 ] as const;
 
-export function EvolutionLoop() {
-  const fleet = getFleetDTO();
+export async function EvolutionLoop() {
+  const fleet = await resolveFleet();
   const failing = fleet.agents.find((s) => s.prune && s.agent.status === "ACTIVE");
   const best = fleet.agents
     .filter((s) => s.agent.status === "ACTIVE")

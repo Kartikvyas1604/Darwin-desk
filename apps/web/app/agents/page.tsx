@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { FleetGrid } from "@/components/agents/fleet-grid";
 import { Badge } from "@/components/ui/badge";
-import { getFleetDTO, hydrate } from "@/lib/server/store";
+import { resolveFleet } from "@/lib/server/resolve";
 
 export const metadata: Metadata = {
   title: "Fleet Directory",
@@ -11,8 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AgentsPage() {
-  await hydrate();
-  const fleet = getFleetDTO();
+  const fleet = await resolveFleet();
   const active = fleet.agents.filter((s) => s.agent.status === "ACTIVE");
   const pruned = fleet.agents.filter((s) => s.agent.status === "PRUNED");
   const pending = active.filter(

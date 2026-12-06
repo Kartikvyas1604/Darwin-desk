@@ -135,7 +135,7 @@ export default function ProtocolPage() {
                         step.tag === "sepolia"
                           ? "SEPOLIA"
                           : step.tag === "unichain"
-                            ? "UNICHAIN_SEPOLIA"
+                            ? "SEPOLIA"
                             : "HEDERA_TESTNET"
                       }
                     />

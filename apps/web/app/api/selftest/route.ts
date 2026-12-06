@@ -1,17 +1,15 @@
 import { NextResponse } from "next/server";
 import { rateLimit, tooManyRequests } from "@/lib/server/rate-limit";
-import { getFleetDTO, hydrate, quoteRequirements, runEpoch } from "@/lib/server/store";
+import { resolveFleet, resolveQuote, runEvolution } from "@/lib/server/resolve";
 import { computeFleetSnapshot } from "@/lib/engine/pnl";
 import type { CoreAgent } from "@/lib/engine/types";
 import { readHookStatus } from "@/lib/server/hook";
-import { mirrorConfigured } from "@/lib/server/store";
 
 export async function GET(req: Request) {
   const rl = rateLimit(req, 30);
   if (!rl.ok) return tooManyRequests(rl);
 
-  await hydrate();
-  const fleet = getFleetDTO();
+  const fleet = await resolveFleet();
   const checks: { id: string; label: string; status: "pass" | "fail" | "warn"; detail: string }[] = [];
   const add = (id: string, label: string, status: "pass" | "fail" | "warn", detail: string) =>
     checks.push({ id, label, status, detail });
@@ -79,22 +77,29 @@ export async function GET(req: Request) {
     `${fleet.agents.length} agents · epoch ${fleet.epoch}`,
   );
 
-  // 3. x402 quote — real 402 with payment requirements.
-  const quote = quoteRequirements("guard-01");
+  // 3. x402 quote — real 402 with payment requirements (proxy-aware).
+  const quote = await resolveQuote("guard-01");
+  const quoteBody = (quote?.body ?? {}) as {
+    accepts?: Array<{ maxAmountRequired?: string; payTo?: string; asset?: string }>;
+    error?: string;
+  };
+  const q0 = quoteBody.accepts?.[0];
   add(
     "quote-402",
     "x402 quote endpoint (HTTP 402 + payment requirements)",
-    quote && quote.accepts[0] && BigInt(quote.accepts[0].maxAmountRequired) > 0n ? "pass" : "fail",
-    quote ? `payTo ${quote.accepts[0].payTo} · ${(Number(BigInt(quote.accepts[0].maxAmountRequired)) / 1e6).toFixed(4)} ${quote.accepts[0].asset}` : "no requirements",
+    quote?.status === 402 && q0?.maxAmountRequired && BigInt(q0.maxAmountRequired) > 0n ? "pass" : "fail",
+    q0?.maxAmountRequired ? `payTo ${q0.payTo ?? "?"} · ${(Number(BigInt(q0.maxAmountRequired)) / 1e6).toFixed(4)} ${q0.asset ?? "HBAR"}` : (quoteBody.error ?? "no requirements"),
   );
 
   // 4. Evolution admin gate — refuses without a key (and without mutating).
-  const gate = runEpoch(null);
+  const gate = await runEvolution(null, false);
+  const gateBody = (gate?.body ?? {}) as { ok?: boolean; error?: string };
+  const gateRefused = gate !== null && (gateBody.ok !== true);
   add(
     "evolution-gate",
     "Evolution epoch admin gate",
-    !gate.ok ? "pass" : "fail",
-    !gate.ok ? `refused: ${gate.reason}` : "unexpectedly ran",
+    gateRefused ? "pass" : "fail",
+    gateBody.error ? `refused: ${gateBody.error ?? "unknown"} ` : "unexpectedly ran",
   );
 
   // 5. Onchain hook reads — real RPC to AgentGuardHook v2.
@@ -106,14 +111,14 @@ export async function GET(req: Request) {
     hook.error ?? `owner ${hook.owner.slice(0, 10)}… · breaker ${hook.maxTickDeltaPerWindow}/${hook.volatilityWindowSec}s · ${hook.agents.filter((a) => a.authorized).length}/${hook.agents.length} authorized`,
   );
 
-  // 6. Mirror feed — informational: the event source itself.
+  // 6. Event feed — informational: the data source itself.
   add(
-    "mirror-feed",
-    "HCS mirror event feed",
-    mirrorConfigured() ? "pass" : "warn",
-    mirrorConfigured()
-      ? `topic ${process.env.HCS_TOPIC_ID}`
-      : "not configured — fleet serves zero books until HEDERA_MIRROR_URL + HCS_TOPIC_ID are set",
+    "feed-source",
+    "Fleet event feed",
+    fleet.source === "desk-server" ? "pass" : "warn",
+    fleet.source === "desk-server"
+      ? `live desk-server feed · epoch ${fleet.epoch}`
+      : "engine-fallback — set DESK_SERVER_URL (or HEDERA_MIRROR_URL + HCS_TOPIC_ID) to serve the live feed",
   );
 
   const critical = checks.filter((c) => c.status !== "warn");
